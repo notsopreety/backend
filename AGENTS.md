@@ -30,6 +30,7 @@ Shared memory between **Antigravity** and **Opencode**.
 | `GET, POST /api/download/spotify` | Scraper | `routes/download/spotify.routes.js`, `controllers/download/spotify.controller.js`, `services/download/spotify.service.js` | MusicFab API |
 | `GET, POST /api/download/pinterest` | Scraper | `routes/download/pinterest.routes.js`, `controllers/download/pinterest.controller.js`, `services/download/pinterest.service.js` | PinsDownload (`pinsdownload.org`) via Cheerio |
 | `GET /api/patro`, `/detailed` | Scraper | `routes/patro.routes.js`, `controllers/patro.controller.js`, `services/patro.service.js` | `nepalicalendar.rat32.com` via Cheerio |
+| `GET /api/spotify` | Discovery | `routes/spotify.routes.js` | Lists profile endpoints |
 | `GET /api/spotify/recent` | Profile | `routes/spotify.routes.js`, `controllers/spotify.controller.js`, `services/spotify.service.js` | Stats.fm (`api-v2.stats.fm`) |
 | `GET /api/spotify/top/{tracks,artists,genres}` | Profile | `routes/spotify.routes.js`, `controllers/spotify.controller.js`, `services/spotify.service.js` | Stats.fm (`api-v2.stats.fm`) |
 
@@ -60,3 +61,4 @@ Shared memory between **Antigravity** and **Opencode**.
 - Cached for 60s with `strictLimiter`. No request params yet.
 - Added a stubbed route test; `npm test` is now 7/7 passing.
 - Added weekly top endpoints: `GET /api/spotify/top/tracks`, `/top/artists`, `/top/genres` (hardcoded `range=weeks`, no query params, cached 5m, same Stats.fm service/mappers). Now 8/8 tests passing.
+- Added `GET /api/spotify` and `/api/spotify/` index so the mount root returns the available profile endpoints instead of 404.

@@ -238,6 +238,7 @@ npm start
 - `GET /api/ai/chat?prompt=...` — DuckGPT AI Chat (GET)
 - `POST /api/ai/chat` — DuckGPT AI Chat with History (POST)
 - `GET /api/ai/models` — Supported AI Models Catalog
+- `GET /api/spotify` — Spotify profile route index
 - `GET /api/spotify/recent` — Latest Spotify streams from Stats.fm (Cached 1m)
 - `GET /api/spotify/top/tracks` — Top weekly Spotify tracks (Cached 5m)
 - `GET /api/spotify/top/artists` — Top weekly Spotify artists (Cached 5m)

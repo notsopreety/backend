@@ -5,11 +5,28 @@ const spotifyController = require("../controllers/spotify.controller");
 const cache = require("../middlewares/cache");
 const cacheConfig = require("../config/cache.config");
 const { strictLimiter } = require("../middlewares/rateLimiter");
+const ApiResponse = require("../utils/apiResponse");
 
 /**
  * Spotify Profile Routes (Stats.fm)
  * Base mount point: /api/spotify
  */
+
+// GET /api/spotify - Available profile endpoints
+router.get("/", (req, res) => {
+  const base = req.baseUrl || "/api/spotify";
+  return ApiResponse.success(res, {
+    message: "Spotify profile routes",
+    data: {
+      endpoints: [
+        `${base}/recent`,
+        `${base}/top/tracks`,
+        `${base}/top/artists`,
+        `${base}/top/genres`,
+      ],
+    },
+  });
+});
 
 // GET /api/spotify/recent - Most recent Spotify streams
 router.get(
