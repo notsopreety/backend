@@ -7,12 +7,23 @@ const messageItemSchema = z.object({
   content: z.string().min(1, "Message content cannot be empty"),
 });
 
+const parseHistoryArray = (val) => {
+  if (!val || val.trim() === "") return [];
+  try {
+    const parsed = JSON.parse(val);
+    if (!Array.isArray(parsed)) return [];
+    return parsed;
+  } catch {
+    return []; // preserve old lenient behavior for malformed JSON
+  }
+};
+
+const historyItemsSchema = z.array(messageItemSchema);
+
 // GET /api/ai/chat query schema
 const aiChatQuerySchema = z.object({
   prompt: z
-    .string({
-      required_error: "Parameter 'prompt' is required",
-    })
+    .string({ error: "Parameter 'prompt' is required" })
     .trim()
     .min(1, "Prompt cannot be empty"),
   model: z.string().trim().default(DEFAULT_MODEL),
@@ -20,42 +31,22 @@ const aiChatQuerySchema = z.object({
     .string()
     .optional()
     .default("[]")
-    .transform((val) => {
-      if (!val || val.trim() === "") return [];
-      try {
-        const parsed = JSON.parse(val);
-        return Array.isArray(parsed) ? parsed : [];
-      } catch {
-        return [];
-      }
-    }),
+    .transform(parseHistoryArray)
+    .pipe(historyItemsSchema),
   system: z.string().trim().optional(),
 });
 
 // POST /api/ai/chat body schema
 const aiChatBodySchema = z.object({
   prompt: z
-    .string({
-      required_error: "Body field 'prompt' is required",
-    })
+    .string({ error: "Body field 'prompt' is required" })
     .trim()
     .min(1, "Prompt cannot be empty"),
   model: z.string().trim().default(DEFAULT_MODEL),
   history: z
-    .union([z.array(messageItemSchema), z.string()])
+    .union([historyItemsSchema, z.string().transform(parseHistoryArray).pipe(historyItemsSchema)])
     .optional()
-    .default([])
-    .transform((val) => {
-      if (typeof val === "string") {
-        try {
-          const parsed = JSON.parse(val);
-          return Array.isArray(parsed) ? parsed : [];
-        } catch {
-          return [];
-        }
-      }
-      return val || [];
-    }),
+    .default([]),
   system: z.string().trim().optional(),
 });
 

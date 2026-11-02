@@ -17,8 +17,8 @@ const { pinterestDownloadSchema } = require("../../schemas/download/pinterest.sc
 router.get(
   "/",
   strictLimiter,
-  cache(cacheConfig.presets.standard),
   validate({ query: pinterestDownloadSchema }),
+  cache(cacheConfig.presets.standard),
   pinterestController.getDownload
 );
 
@@ -26,8 +26,8 @@ router.get(
 router.get(
   "/download",
   strictLimiter,
-  cache(cacheConfig.presets.standard),
   validate({ query: pinterestDownloadSchema }),
+  cache(cacheConfig.presets.standard),
   pinterestController.getDownload
 );
 
@@ -35,8 +35,8 @@ router.get(
 router.post(
   "/",
   strictLimiter,
-  cache(cacheConfig.presets.standard),
   validate({ body: pinterestDownloadSchema }),
+  cache(cacheConfig.presets.standard),
   pinterestController.postDownload
 );
 
@@ -44,8 +44,8 @@ router.post(
 router.post(
   "/download",
   strictLimiter,
-  cache(cacheConfig.presets.standard),
   validate({ body: pinterestDownloadSchema }),
+  cache(cacheConfig.presets.standard),
   pinterestController.postDownload
 );
 

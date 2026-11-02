@@ -33,6 +33,19 @@ const envSchema = z.object({
     .string()
     .default("30")
     .transform((val) => parseInt(val, 10)),
+  CACHE_ENABLED: z
+    .string()
+    .default("true")
+    .transform((val) => val !== "false"),
+  CACHE_DEFAULT_TTL_SECONDS: z
+    .string()
+    .default("300")
+    .transform((val) => parseInt(val, 10))
+    .refine((val) => Number.isFinite(val) && val > 0, {
+      message: "CACHE_DEFAULT_TTL_SECONDS must be a positive number",
+    }),
+  CLOUDFLARE_ACCOUNT_ID: z.string().optional(),
+  CLOUDFLARE_API_TOKEN: z.string().optional(),
 });
 
 const parsedEnv = envSchema.safeParse(process.env);

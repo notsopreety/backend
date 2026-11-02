@@ -1,5 +1,6 @@
 const express = require("express");
 const router = express.Router();
+const env = require("../config/env");
 const ApiResponse = require("../utils/apiResponse");
 
 // Explicit route imports (required for Vercel / serverless static analysis & bundling)
@@ -49,7 +50,7 @@ routeDefinitions.forEach(({ name, mountPath, routeModule, file }) => {
   router.use(mountPath, routeModule);
   registeredRoutes.push({
     name,
-    mountPath: `/api${mountPath}`,
+    mountPath: `${env.API_PREFIX}${mountPath}`,
     file,
   });
 });

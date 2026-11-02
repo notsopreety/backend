@@ -67,12 +67,12 @@ backend/
 
 ## ⚡ Key Highlights
 
-### 1. Automatic Dynamic Route Discovery
-Every file placed in the `routes/` directory (e.g. `routes/<name>.routes.js` or `routes/<name>.js`) is **automatically discovered and mounted** at `/api/<name>`!
+### 1. Explicit Route Registry
+Routes are imported and mounted explicitly in `routes/index.js` (required for Vercel/serverless static bundling). No filesystem scanning.
 - `routes/ai.routes.js` ➡️ Mounted at `/api/ai`
 - `routes/patro.routes.js` ➡️ Mounted at `/api/patro`
 - `routes/health.routes.js` ➡️ Mounted at `/api/health`
-- Adding a new route requires **zero modifications** to `index.js` or `routes/index.js`.
+- Adding a new route requires an import plus a `routeDefinitions` entry in `routes/index.js`.
 
 ### 2. Multi-Tier Rate Limiting
 - **Global Limiter**: Protects the entire application against DDoS and brute force (`100 req / 15 min` by default).
@@ -130,21 +130,24 @@ All API responses follow a uniform structure:
 
 ## 🛠️ Step-by-Step: How to Add a New Route (e.g. Spotify)
 
-### Step 1: Define Validation Schema (`schemas/spotify.schema.js`)
+### Step 1: Define Validation Schema (`schemas/download/spotify.schema.js`)
 ```javascript
 const { z } = require("zod");
 
 const spotifyDownloadSchema = z.object({
-  url: z.string().url("Must be a valid URL").regex(/spotify\.com/, "Must be a Spotify link"),
+  url: z.string().url("Must be a valid URL").refine(
+    (val) => ["open.spotify.com", "spotify.com", "spotify.link"].includes(new URL(val).hostname),
+    "Must be a Spotify link"
+  ),
 });
 
 module.exports = { spotifyDownloadSchema };
 ```
 
-### Step 2: Create Service (`services/spotify.service.js`)
+### Step 2: Create Service (`services/download/spotify.service.js`)
 ```javascript
-const httpClient = require("../utils/httpClient");
-const ApiError = require("../utils/apiError");
+const httpClient = require("../../utils/httpClient");
+const ApiError = require("../../utils/apiError");
 
 class SpotifyService {
   async fetchTrack(url) {
@@ -161,11 +164,11 @@ class SpotifyService {
 module.exports = new SpotifyService();
 ```
 
-### Step 3: Create Controller (`controllers/spotify.controller.js`)
+### Step 3: Create Controller (`controllers/download/spotify.controller.js`)
 ```javascript
-const spotifyService = require("../services/spotify.service");
-const ApiResponse = require("../utils/apiResponse");
-const asyncHandler = require("../utils/asyncHandler");
+const spotifyService = require("../../services/download/spotify.service");
+const ApiResponse = require("../../utils/apiResponse");
+const asyncHandler = require("../../utils/asyncHandler");
 
 class SpotifyController {
   getDownload = asyncHandler(async (req, res) => {
@@ -181,22 +184,34 @@ class SpotifyController {
 module.exports = new SpotifyController();
 ```
 
-### Step 4: Create Route File (`routes/spotify.routes.js`)
+### Step 4: Create Route File (`routes/download/spotify.routes.js`)
 ```javascript
 const express = require("express");
 const router = express.Router();
 
-const spotifyController = require("../controllers/spotify.controller");
-const validate = require("../middlewares/validate");
-const { strictLimiter } = require("../middlewares/rateLimiter");
-const { spotifyDownloadSchema } = require("../schemas/spotify.schema");
+const spotifyController = require("../../controllers/download/spotify.controller");
+const validate = require("../../middlewares/validate");
+const { strictLimiter } = require("../../middlewares/rateLimiter");
+const { spotifyDownloadSchema } = require("../../schemas/download/spotify.schema");
 
-// GET /api/spotify/download?url=...
-router.get("/download", strictLimiter, validate({ query: spotifyDownloadSchema }), spotifyController.getDownload);
+// GET /api/download/spotify?url=...
+router.get("/", strictLimiter, validate({ query: spotifyDownloadSchema }), spotifyController.getDownload);
 
 module.exports = router;
 ```
-That's it! It is immediately active at `http://localhost:3000/api/spotify/download`.
+
+### Step 5: Register it in `routes/index.js`
+```javascript
+const spotifyRoutes = require("./download/spotify.routes");
+
+routeDefinitions.push({
+  name: "download/spotify",
+  mountPath: "/download/spotify",
+  routeModule: spotifyRoutes,
+  file: "download/spotify.routes.js",
+});
+```
+That's it! It is immediately active at `http://localhost:3000/api/download/spotify`.
 
 ---
 

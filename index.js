@@ -31,12 +31,15 @@ app.use(
     cors({
         origin: env.CORS_ORIGIN === "*" ? "*" : env.CORS_ORIGIN.split(",").map((o) => o.trim()),
         methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-        allowedHeaders: ["Content-Type", "Authorization", "X-Requested-With"],
+        allowedHeaders: ["Content-Type", "Authorization", "X-Requested-With", "X-No-Cache"],
     })
 );
 
 // Serve static assets from public/ (favicons, images, css, etc.)
 app.use(express.static(path.join(__dirname, "public"), { index: false }));
+
+// Global Rate Limiter (before body parsing so large payloads are throttled first)
+app.use(globalLimiter);
 
 // Request Parsing
 app.use(express.json({ limit: "10mb" }));
@@ -46,9 +49,6 @@ app.use(express.urlencoded({ extended: true, limit: "10mb" }));
 if (env.NODE_ENV !== "test") {
     app.use(morgan(env.NODE_ENV === "production" ? "combined" : "dev"));
 }
-
-// Global Rate Limiter
-app.use(globalLimiter);
 
 // Root Route: Serve the HTML homepage of https://www.bhandarimilan.info.np/
 app.get("/", (req, res) => {

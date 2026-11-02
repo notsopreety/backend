@@ -4,8 +4,8 @@ const env = require("./env");
  * Cache Configuration
  */
 const cacheConfig = {
-  enabled: process.env.CACHE_ENABLED !== "false", // enabled by default
-  defaultTTL: parseInt(process.env.CACHE_DEFAULT_TTL_SECONDS || "300", 10), // 5 minutes default
+  enabled: env.CACHE_ENABLED, // enabled by default
+  defaultTTL: env.CACHE_DEFAULT_TTL_SECONDS, // 5 minutes default
   presets: {
     short: 60,         // 1 minute (for fast changing data)
     standard: 300,     // 5 minutes (for media downloads, links)

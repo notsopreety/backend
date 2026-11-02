@@ -1,5 +1,4 @@
 const env = require("../config/env");
-const ApiError = require("../utils/apiError");
 const ApiResponse = require("../utils/apiResponse");
 
 /**
@@ -43,11 +42,13 @@ const errorHandler = (err, req, res, next) => {
     details = err.response ? err.response.data : null;
   }
 
-  // In production, mask unexpected 500 internal error details
+  // In production, mask unexpected 500 internal error details and upstream 5xx payloads
   const isDev = env.NODE_ENV === "development";
   const finalMessage = statusCode === 500 && !isDev && !err.isOperational
     ? "An unexpected internal server error occurred"
     : message;
+  const finalDetails = statusCode >= 500 && !isDev ? null : details;
+  const finalCode = statusCode >= 500 && !isDev && !err.isOperational ? null : code;
 
   // Structured console log for monitoring
   if (statusCode >= 500) {
@@ -62,8 +63,8 @@ const errorHandler = (err, req, res, next) => {
   return ApiResponse.error(res, {
     statusCode,
     message: finalMessage,
-    details,
-    code,
+    details: finalDetails,
+    code: finalCode,
     stack: isDev ? err.stack : undefined,
   });
 };

@@ -17,8 +17,8 @@ const { patroQuerySchema } = require("../schemas/patro.schema");
 router.get(
   "/detailed",
   strictLimiter,
-  cache(cacheConfig.presets.calendar),
   validate({ query: patroQuerySchema }),
+  cache(cacheConfig.presets.calendar),
   patroController.getDetailed
 );
 
@@ -26,8 +26,8 @@ router.get(
 router.get(
   "/",
   strictLimiter,
-  cache(cacheConfig.presets.calendar),
   validate({ query: patroQuerySchema }),
+  cache(cacheConfig.presets.calendar),
   patroController.getDetailed
 );
 

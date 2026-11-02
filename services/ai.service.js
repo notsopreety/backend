@@ -1,5 +1,6 @@
 const httpClient = require("../utils/httpClient");
 const ApiError = require("../utils/apiError");
+const env = require("../config/env");
 
 const SUPPORTED_MODELS = [
   {
@@ -88,6 +89,11 @@ class AiService {
   async chat({ prompt, model = "@cf/meta/llama-3.3-70b-instruct-fp8-fast", history = [], system }) {
     const startTime = Date.now();
 
+    // Model goes into the Cloudflare URL path, so never accept arbitrary user input there
+    if (!SUPPORTED_MODELS.some((m) => m.id === model)) {
+      throw ApiError.badRequest("Unsupported model. See GET /api/ai/models for the list.");
+    }
+
     // 1. Normalize conversation history (as done in duckgpt worker.js)
     let messages = [];
     if (typeof history === "string" && history.trim() !== "") {
@@ -112,8 +118,8 @@ class AiService {
       let rawResult;
 
       // Option A: If Cloudflare credentials are configured, call Workers AI REST API directly
-      const cfAccountId = process.env.CLOUDFLARE_ACCOUNT_ID;
-      const cfApiToken = process.env.CLOUDFLARE_API_TOKEN;
+      const cfAccountId = env.CLOUDFLARE_ACCOUNT_ID;
+      const cfApiToken = env.CLOUDFLARE_API_TOKEN;
 
       if (cfAccountId && cfApiToken) {
         const response = await httpClient.post(
@@ -158,8 +164,9 @@ class AiService {
       } else if (typeof rawResult === "string") {
         textOutput = rawResult;
       } else {
-        textOutput = JSON.stringify(rawResult);
+        textOutput = JSON.stringify(rawResult) || "";
       }
+      textOutput = String(textOutput);
 
       // 4. Parse reasoning <think> tag if present (e.g. from DeepSeek R1)
       let reasoning = null;

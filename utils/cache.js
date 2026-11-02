@@ -66,7 +66,14 @@ class MemoryCache {
    * @returns {boolean}
    */
   has(key) {
-    return this.get(key) !== null;
+    // Don't call get(): that would corrupt hit/miss metrics
+    const item = this.store.get(key);
+    if (!item) return false;
+    if (Date.now() > item.expiresAt) {
+      this.store.delete(key);
+      return false;
+    }
+    return true;
   }
 
   /**

@@ -43,9 +43,19 @@ const validate = (schemas = {}) => {
           // Replace or augment with sanitized & coerced data
           req.validated[target] = result.data;
           try {
-            req[target] = result.data;
+            // Express 5 makes req.query/params getters in many setups; defineProperty is the only reliable way
+            if (target === "query" || target === "params") {
+              Object.defineProperty(req, target, {
+                value: result.data,
+                writable: true,
+                configurable: true,
+                enumerable: true,
+              });
+            } else {
+              req[target] = result.data;
+            }
           } catch {
-            // Some Express versions make req.query read-only in getter mode
+            // fallback to req.validated only
           }
         }
       }

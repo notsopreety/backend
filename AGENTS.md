@@ -35,3 +35,17 @@ Shared memory between **Antigravity** and **Opencode**.
 - Initial codebase analysis completed by Antigravity.
 - Baseline structure and dependencies verified.
 - Codebase is functional and modular.
+- OpenCode ran 3 parallel read-only audits and applied security/correctness fixes (see `CHANGES.md`).
+- `npm test` now runs 6 assert-based checks (`test/selfcheck.test.js`), all passing.
+
+## 5. Task Log
+
+### 2026-11-02 - OpenCode - audit + fixes
+- Fixed Express 5 query validation: `validate` now actually replaces `req.query`/`req.params`, so trims/defaults/coercions reach controllers.
+- Fixed provider allowlist bypasses: Spotify/Pinterest schemas now parse the URL host (blocks lookalike domains and non-HTTP schemes).
+- Fixed AI model path injection: only `SUPPORTED_MODELS` IDs may reach the Cloudflare URL; response normalization no longer assumes a string.
+- AI history strings are now item-validated; malformed JSON stays lenient.
+- Cache now runs after validation, keys on sanitized data, and ignores stripped query junk; `has()` no longer corrupts hit/miss metrics.
+- Rate-limit `retryAfterSeconds` now uses the real reset time; global limiter runs before body parsing.
+- Production errors hide upstream 5xx details; discovery paths respect `API_PREFIX`; documented cache/Cloudflare env vars; README route instructions match the explicit registry.
+- Left as-is: `patro?lang` is still ignored (single upstream source), `trust proxy` stays `1` for Vercel, cache remains per-instance/in-memory, scrapers remain selector-coupled, unused barrels/common schemas remain.

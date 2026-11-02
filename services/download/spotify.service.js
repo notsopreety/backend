@@ -60,6 +60,8 @@ class SpotifyService {
         };
       } catch (error) {
         lastError = error;
+        // Our own "missing metadata" error won't be fixed by retrying
+        if (error instanceof ApiError) throw error;
         if (attempt < 2) {
           await new Promise((r) => setTimeout(r, 600));
         }

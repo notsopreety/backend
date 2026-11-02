@@ -14,24 +14,28 @@ const cacheMiddleware = (options = cacheConfig.defaultTTL) => {
   const customKeyGenerator = typeof options === "object" ? options.keyGenerator : null;
 
   return (req, res, next) => {
+    // Read from the raw URL: validate() strips unknown keys like noCache
+    const [pathname, search = ""] = req.originalUrl.split("?");
+    const bypassQuery = new URLSearchParams(search).get("noCache") === "true";
+
     // Skip if cache disabled or client requests bypass via header/query
     if (
       !cacheConfig.enabled ||
       req.headers["x-no-cache"] === "true" ||
-      req.query.noCache === "true"
+      bypassQuery
     ) {
       res.setHeader("X-Cache", "BYPASS");
       return next();
     }
 
-    // Generate unique cache key
+    // Generate unique cache key from validated data when available
     let cacheKey;
     if (typeof customKeyGenerator === "function") {
       cacheKey = customKeyGenerator(req);
     } else if (req.method === "GET") {
-      cacheKey = `GET:${req.originalUrl}`;
+      cacheKey = `GET:${pathname}:${JSON.stringify(req.validated?.query ?? req.query)}`;
     } else if (req.method === "POST") {
-      cacheKey = `POST:${req.originalUrl}:${JSON.stringify(req.body || {})}`;
+      cacheKey = `POST:${pathname}:${JSON.stringify(req.validated?.body ?? req.body ?? {})}`;
     } else {
       // Non-GET/POST methods bypass cache
       res.setHeader("X-Cache", "BYPASS");

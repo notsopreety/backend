@@ -17,8 +17,8 @@ const { spotifyDownloadSchema } = require("../../schemas/download/spotify.schema
 router.get(
   "/",
   strictLimiter,
-  cache(cacheConfig.presets.standard),
   validate({ query: spotifyDownloadSchema }),
+  cache(cacheConfig.presets.standard),
   spotifyController.getDownload
 );
 
@@ -26,8 +26,8 @@ router.get(
 router.get(
   "/download",
   strictLimiter,
-  cache(cacheConfig.presets.standard),
   validate({ query: spotifyDownloadSchema }),
+  cache(cacheConfig.presets.standard),
   spotifyController.getDownload
 );
 
@@ -35,8 +35,8 @@ router.get(
 router.post(
   "/",
   strictLimiter,
-  cache(cacheConfig.presets.standard),
   validate({ body: spotifyDownloadSchema }),
+  cache(cacheConfig.presets.standard),
   spotifyController.postDownload
 );
 
@@ -44,8 +44,8 @@ router.post(
 router.post(
   "/download",
   strictLimiter,
-  cache(cacheConfig.presets.standard),
   validate({ body: spotifyDownloadSchema }),
+  cache(cacheConfig.presets.standard),
   spotifyController.postDownload
 );
 
