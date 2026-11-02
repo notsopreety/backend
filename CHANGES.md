@@ -70,3 +70,19 @@ Files touched: `AGENTS.md`, `.env.example`, `README.md`, `index.js`, `config/{en
 - In-memory cache is per-instance and lost on cold start.
 - Scrapers remain coupled to upstream HTML selectors.
 - Unused barrels (`schemas/index.js`, `services/index.js`) and unused `common.schema.js`/`patroDetailedResponseSchema`/`createRateLimiter` remain.
+
+## 2026-11-02 - OpenCode - Spotify recent streams
+
+Checkpoint: `1fe51d9` (feature commit; this log entry is the follow-up docs commit)
+Files touched: `routes/spotify.routes.js`, `controllers/spotify.controller.js`, `services/spotify.service.js`, `routes/index.js`, `config/env.js`, `.env.example`, `README.md`, `AGENTS.md`, `test/selfcheck.test.js`
+
+### Added
+- `GET /api/spotify/recent`: calls Stats.fm `users/{STATSFM_USER_ID}/streams/recent`, sends `Authorization: Bearer <STATSFM_TOKEN>` only when the token is configured, cached 60s, strict rate limit.
+- Response is normalized, no Stats.fm payload leakage:
+  `{ userId, total, streams: [{ playedAt, platform, track: { id, name, durationMs, duration, explicit, spotifyId, spotifyUrl, previewUrl, image }, artists: [{ id, name, image }], album: { id, name, image } | null, context: { type, id, spotifyUrl } | null }] }`
+- Env: `STATSFM_USER_ID` (defaults to the given user) and optional `STATSFM_TOKEN`.
+- Test: stubbed Stats.fm response verifies the route and mapping without outbound calls. `npm test` = 7/7.
+
+### Verified
+- Live service call returned 49 recent streams; first mapped item has formatted duration (`2:50`), track Spotify URL, artists, album, and artist context URL.
+- No pagination/query params yet; `limit` is ignored by Stats.fm's recent endpoint.
