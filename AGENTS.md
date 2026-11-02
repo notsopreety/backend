@@ -40,7 +40,7 @@ Shared memory between **Antigravity** and **Opencode**.
 - Codebase is functional and modular.
 - OpenCode ran 3 parallel read-only audits and applied security/correctness fixes (see `CHANGES.md`).
 - `npm test` now runs 11 assert-based checks (`test/selfcheck.test.js`), all passing.
-- Added `GET /api/spotify/recent` (Stats.fm, `STATSFM_USER_ID` required in env/optional `STATSFM_TOKEN`).
+- Added `GET /api/spotify/recent` (Stats.fm, `STATSFM_USER_ID` required only for `/api/spotify/*`; missing = 503, not a boot failure. `STATSFM_TOKEN` optional).
 
 ## 5. Task Log
 
@@ -64,7 +64,7 @@ Shared memory between **Antigravity** and **Opencode**.
 - Added `GET /api/spotify` and `/api/spotify/` index so the mount root returns the available profile endpoints instead of 404.
 
 ### 2026-11-02 - OpenCode - Stats.fm user ID via env
-- Removed the hardcoded `STATSFM_USER_ID` default; it is now a required env var and lives in `.env` only.
+- Removed the hardcoded `STATSFM_USER_ID` default; it now lives in `.env`/deployment env only.
 
 ### 2026-11-02 - OpenCode - scalability/stability/code-reuse pass
 - Cache is now LRU-bounded by `CACHE_MAX_ENTRIES` (default 500), coalesces identical concurrent misses into one upstream call, sends `Cache-Control`, and honors client `Cache-Control: no-cache`.
@@ -73,3 +73,10 @@ Shared memory between **Antigravity** and **Opencode**.
 - Reused `withRetry` for both download services, one `getSection` for Stats.fm endpoints, one `download` controller handler per provider, and shared rank mapping for top entries.
 - Hardened shutdown with a force-exit timeout and added `unhandledRejection`/`uncaughtException` logging.
 - `npm test` = 11/11 (added bounded-cache, retry, and request-coalescing checks).
+
+### 2026-11-02 - OpenCode - Vercel 500 fix
+- Outage cause: Vercel had zero env vars; required `STATSFM_USER_ID` failed at module load → `500 FUNCTION_INVOCATION_FAILED`.
+- Added `STATSFM_USER_ID` (Config) to Vercel Production, Preview, and Development.
+- Made `STATSFM_USER_ID` optional at boot; Spotify service now throws a clear 503 when unset, so other routes stay up.
+- Added a test-time default user id so CI without `.env` still runs; `.env.example` notes scope.
+- Redeployed prod and verified `/api/health` and `/api/spotify/recent` (200, 49 streams). Commit `cd5c364`; docs `f2b0b84`.

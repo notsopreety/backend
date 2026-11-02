@@ -142,4 +142,4 @@ Files touched: `config/env.js`, `services/spotify.service.js`, `test/selfcheck.t
 ### Vercel
 - Added `STATSFM_USER_ID` (Config) to Vercel environments: Production, Preview, Development via `vercel env add`.
 - Redeployed production (`vercel --prod`) as `backend-5fszsllqg-notsopreetys-projects.vercel.app`, aliased to `https://api.samirbadaila.com.np` (Deployment Protection enabled; checked via `vercel curl`).
-- Verified: `GET /api/health` → 200 with cache stats; `GET /api/spotify/recent` → 200 normalized (49 streams). `GET /api/spotify/top/{tracks,artists,genres}` available (5m cache).
+- Verified: `GET /api/health` → 200 with cache stats; `GET /api/spotify/recent` → 200 normalized (49 streams). `GET /api/spotify/top/tracks|artists|genres` → 200 (50/5/8 items) via `vercel curl`.
