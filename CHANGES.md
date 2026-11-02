@@ -117,3 +117,14 @@ Files touched: `routes/spotify.routes.js`, `test/selfcheck.test.js`, `README.md`
 ### Fixed
 - `GET /api/spotify/` (and `/api/spotify`) no longer returns 404. The mount root now returns `data.endpoints` with `/recent`, `/top/tracks`, `/top/artists`, `/top/genres`.
 - Added assertions for both `/api/spotify/` and `/api/spotify`; `npm test` = 8/8.
+
+## 2026-11-02 - OpenCode - Stats.fm user ID via env
+
+Checkpoint: `4331af8` (feature commit; this log entry is the follow-up docs commit)
+Files touched: `config/env.js`, `.env` (gitignored), `AGENTS.md`
+
+### Changed
+- `STATSFM_USER_ID` no longer has a hardcoded default in code; it is required and read from `.env` / deployment env.
+- Added `STATSFM_USER_ID=31rwpif76pzrubo24c2imywnyisu` and empty `STATSFM_TOKEN=` to the local `.env`.
+- `.env.example` already documents both keys.
+- `npm test` = 8/8.
