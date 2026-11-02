@@ -86,3 +86,25 @@ Files touched: `routes/spotify.routes.js`, `controllers/spotify.controller.js`, 
 ### Verified
 - Live service call returned 49 recent streams; first mapped item has formatted duration (`2:50`), track Spotify URL, artists, album, and artist context URL.
 - No pagination/query params yet; `limit` is ignored by Stats.fm's recent endpoint.
+
+## 2026-11-02 - OpenCode - Spotify weekly top
+
+Checkpoint: `751fb16` (feature commit; this log entry is the follow-up docs commit)
+Files touched: `routes/spotify.routes.js`, `controllers/spotify.controller.js`, `services/spotify.service.js`, `README.md`, `AGENTS.md`, `test/selfcheck.test.js`
+
+### Added
+- `GET /api/spotify/top/tracks` - top weekly tracks
+- `GET /api/spotify/top/artists` - top weekly artists
+- `GET /api/spotify/top/genres` - top weekly genres (includes preview artists)
+- No range query: Stats.fm is always called with `range=weeks`; response has no `range` field.
+- Cached 5m, strict rate limit, same optional `STATSFM_TOKEN` auth as `/recent`.
+
+### Response shapes
+- Tracks: `{ userId, total, tracks: [{ position, streams, indicator, track, artists, album }] }`
+- Artists: `{ userId, total, artists: [{ position, streams, indicator, id, name, image, followers, genres, popularity, spotifyId, spotifyUrl }] }`
+- Genres: `{ userId, total, genres: [{ position, streams, indicator, genre, artistCount, artists: [...] }] }`
+- Shared mappers (`mapTrack`, `mapArtist`, `mapAlbum`) keep `/recent` and top output consistent; raw Stats.fm fields are not leaked.
+
+### Verified
+- Live calls: tracks 50, artists 5, genres 8.
+- Stubbed tests cover all three routes and assert every upstream URL uses `?range=weeks`. `npm test` = 8/8.
