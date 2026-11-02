@@ -40,7 +40,7 @@ Shared memory between **Antigravity** and **Opencode**.
 - Codebase is functional and modular.
 - OpenCode ran 3 parallel read-only audits and applied security/correctness fixes (see `CHANGES.md`).
 - `npm test` now runs 8 assert-based checks (`test/selfcheck.test.js`), all passing.
-- Added `GET /api/spotify/recent` (Stats.fm, configured via `STATSFM_USER_ID`/optional `STATSFM_TOKEN`).
+- Added `GET /api/spotify/recent` (Stats.fm, `STATSFM_USER_ID` required in env/optional `STATSFM_TOKEN`).
 
 ## 5. Task Log
 
@@ -62,3 +62,6 @@ Shared memory between **Antigravity** and **Opencode**.
 - Added a stubbed route test; `npm test` is now 7/7 passing.
 - Added weekly top endpoints: `GET /api/spotify/top/tracks`, `/top/artists`, `/top/genres` (hardcoded `range=weeks`, no query params, cached 5m, same Stats.fm service/mappers). Now 8/8 tests passing.
 - Added `GET /api/spotify` and `/api/spotify/` index so the mount root returns the available profile endpoints instead of 404.
+
+### 2026-11-02 - OpenCode - Stats.fm user ID via env
+- Removed the hardcoded `STATSFM_USER_ID` default; it is now a required env var and lives in `.env` only.
