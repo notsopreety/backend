@@ -129,6 +129,10 @@ const authHeaders = () => {
  */
 class SpotifyService {
   async getItems(path) {
+    if (!STATSFM_USER_ID) {
+      throw new ApiError(503, "Spotify profile is not configured (STATSFM_USER_ID missing)");
+    }
+
     try {
       const { data } = await httpClient.get(`${STATSFM_BASE}${path}`, {
         headers: authHeaders(),

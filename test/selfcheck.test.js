@@ -2,6 +2,9 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const { z } = require("zod");
 
+// Keep tests self-contained when .env is absent (CI)
+process.env.STATSFM_USER_ID = process.env.STATSFM_USER_ID || "test-user";
+
 const app = require("../index");
 const validate = require("../middlewares/validate");
 const cache = require("../middlewares/cache");
