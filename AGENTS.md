@@ -31,13 +31,14 @@ Shared memory between **Antigravity** and **Opencode**.
 | `GET, POST /api/download/pinterest` | Scraper | `routes/download/pinterest.routes.js`, `controllers/download/pinterest.controller.js`, `services/download/pinterest.service.js` | PinsDownload (`pinsdownload.org`) via Cheerio |
 | `GET /api/patro`, `/detailed` | Scraper | `routes/patro.routes.js`, `controllers/patro.controller.js`, `services/patro.service.js` | `nepalicalendar.rat32.com` via Cheerio |
 | `GET /api/spotify/recent` | Profile | `routes/spotify.routes.js`, `controllers/spotify.controller.js`, `services/spotify.service.js` | Stats.fm (`api-v2.stats.fm`) |
+| `GET /api/spotify/top/{tracks,artists,genres}` | Profile | `routes/spotify.routes.js`, `controllers/spotify.controller.js`, `services/spotify.service.js` | Stats.fm (`api-v2.stats.fm`) |
 
 ## 4. Current State & Memory
 - Initial codebase analysis completed by Antigravity.
 - Baseline structure and dependencies verified.
 - Codebase is functional and modular.
 - OpenCode ran 3 parallel read-only audits and applied security/correctness fixes (see `CHANGES.md`).
-- `npm test` now runs 7 assert-based checks (`test/selfcheck.test.js`), all passing.
+- `npm test` now runs 8 assert-based checks (`test/selfcheck.test.js`), all passing.
 - Added `GET /api/spotify/recent` (Stats.fm, configured via `STATSFM_USER_ID`/optional `STATSFM_TOKEN`).
 
 ## 5. Task Log
@@ -58,3 +59,4 @@ Shared memory between **Antigravity** and **Opencode**.
 - Response is normalized: `userId`, `total`, and `streams[]` with `playedAt`, `platform`, clean `track` (duration formatted, Spotify URL/preview/image), `artists[]`, `album`, and parsed Spotify `context`.
 - Cached for 60s with `strictLimiter`. No request params yet.
 - Added a stubbed route test; `npm test` is now 7/7 passing.
+- Added weekly top endpoints: `GET /api/spotify/top/tracks`, `/top/artists`, `/top/genres` (hardcoded `range=weeks`, no query params, cached 5m, same Stats.fm service/mappers). Now 8/8 tests passing.

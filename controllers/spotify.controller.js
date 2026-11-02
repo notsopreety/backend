@@ -17,6 +17,42 @@ class SpotifyController {
       data,
     });
   });
+
+  /**
+   * GET /api/spotify/top/tracks
+   */
+  getTopTracks = asyncHandler(async (req, res) => {
+    const data = await spotifyService.getTopTracks();
+
+    return ApiResponse.success(res, {
+      message: "Top weekly Spotify tracks retrieved successfully",
+      data,
+    });
+  });
+
+  /**
+   * GET /api/spotify/top/artists
+   */
+  getTopArtists = asyncHandler(async (req, res) => {
+    const data = await spotifyService.getTopArtists();
+
+    return ApiResponse.success(res, {
+      message: "Top weekly Spotify artists retrieved successfully",
+      data,
+    });
+  });
+
+  /**
+   * GET /api/spotify/top/genres
+   */
+  getTopGenres = asyncHandler(async (req, res) => {
+    const data = await spotifyService.getTopGenres();
+
+    return ApiResponse.success(res, {
+      message: "Top weekly Spotify genres retrieved successfully",
+      data,
+    });
+  });
 }
 
 module.exports = new SpotifyController();

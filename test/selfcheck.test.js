@@ -168,3 +168,92 @@ test("GET /api/spotify/recent returns a clean Stats.fm mapping", async (t) => {
   assert.equal(stream.context.spotifyUrl, "https://open.spotify.com/artist/6NTcSISlIHPvDleyAkOTqP");
   assert.equal("externalIds" in stream.track, false);
 });
+
+test("GET /api/spotify/top/* returns weekly, normalized data", async (t) => {
+  const httpClient = require("../utils/httpClient");
+  const originalGet = httpClient.get;
+  const requests = [];
+
+  const trackItem = {
+    position: 1,
+    streams: null,
+    indicator: "SAME",
+    track: {
+      id: 352752891,
+      name: "Makhamali - Official Studio Version",
+      durationMs: 287041,
+      explicit: false,
+      externalIds: { spotify: ["5RehOvlxOdLGlqyB1xwD5i"] },
+      spotifyPreview: "https://p.scdn.co/preview",
+      albums: [{ id: 65488137, name: "Makhamali", image: "https://img/album" }],
+      artists: [{ id: 28629787, name: "The Hulaki", image: "https://img/artist" }],
+    },
+  };
+  const artistItem = {
+    position: 1,
+    streams: null,
+    indicator: "SAME",
+    artist: {
+      id: 2932687,
+      name: "JANI",
+      image: "https://img/jani",
+      followers: 266585,
+      genres: ["desi hip hop"],
+      spotifyPopularity: 52,
+      externalIds: { spotify: ["63L8XYlQRWRGlg1d4ujXDc"] },
+    },
+  };
+  const genreItem = {
+    position: 1,
+    streams: null,
+    indicator: "SAME",
+    artistCount: 1,
+    genre: { tag: "desi hip hop" },
+    previewArtists: [artistItem],
+  };
+
+  httpClient.get = async (url) => {
+    requests.push(url);
+    if (url.includes("/top/tracks")) return { data: { items: [trackItem] } };
+    if (url.includes("/top/artists")) return { data: { items: [artistItem] } };
+    if (url.includes("/top/genres")) return { data: { items: [genreItem] } };
+    throw new Error(`unexpected url: ${url}`);
+  };
+  t.after(() => { httpClient.get = originalGet; });
+
+  const server = app.listen(0);
+  t.after(() => {
+    server.closeAllConnections();
+    server.close();
+  });
+  await new Promise((resolve) => server.once("listening", resolve));
+  const base = `http://127.0.0.1:${server.address().port}`;
+
+  let res = await fetch(`${base}/api/spotify/top/tracks`);
+  let body = await res.json();
+  assert.equal(res.status, 200);
+  assert.equal(body.data.total, 1);
+  assert.equal("range" in body.data, false);
+  assert.equal(body.data.tracks[0].position, 1);
+  assert.equal(body.data.tracks[0].track.name, "Makhamali - Official Studio Version");
+  assert.equal(body.data.tracks[0].track.duration, "4:47");
+  assert.equal(body.data.tracks[0].track.spotifyUrl, "https://open.spotify.com/track/5RehOvlxOdLGlqyB1xwD5i");
+
+  res = await fetch(`${base}/api/spotify/top/artists`);
+  body = await res.json();
+  assert.equal(res.status, 200);
+  assert.equal(body.data.artists[0].name, "JANI");
+  assert.equal(body.data.artists[0].followers, 266585);
+  assert.deepEqual(body.data.artists[0].genres, ["desi hip hop"]);
+  assert.equal(body.data.artists[0].spotifyUrl, "https://open.spotify.com/artist/63L8XYlQRWRGlg1d4ujXDc");
+
+  res = await fetch(`${base}/api/spotify/top/genres`);
+  body = await res.json();
+  assert.equal(res.status, 200);
+  assert.equal(body.data.genres[0].genre, "desi hip hop");
+  assert.equal(body.data.genres[0].artistCount, 1);
+  assert.equal(body.data.genres[0].artists[0].name, "JANI");
+
+  assert.equal(requests.length, 3);
+  assert.ok(requests.every((url) => url.includes("?range=weeks")));
+});

@@ -239,6 +239,9 @@ npm start
 - `POST /api/ai/chat` — DuckGPT AI Chat with History (POST)
 - `GET /api/ai/models` — Supported AI Models Catalog
 - `GET /api/spotify/recent` — Latest Spotify streams from Stats.fm (Cached 1m)
+- `GET /api/spotify/top/tracks` — Top weekly Spotify tracks (Cached 5m)
+- `GET /api/spotify/top/artists` — Top weekly Spotify artists (Cached 5m)
+- `GET /api/spotify/top/genres` — Top weekly Spotify genres (Cached 5m)
 - `GET /api/download/spotify?url=...` — Spotify Media & Download Extractor (Cached 5m)
 - `POST /api/download/spotify` — Spotify Media & Download Extractor JSON (Cached 5m)
 - `GET /api/download/pinterest?url=...` — Pinterest Image & Video Media Extractor (Cached 5m)

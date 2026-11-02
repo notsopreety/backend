@@ -19,4 +19,28 @@ router.get(
   spotifyController.getRecent
 );
 
+// GET /api/spotify/top/tracks - Top tracks this week
+router.get(
+  "/top/tracks",
+  strictLimiter,
+  cache(cacheConfig.presets.standard),
+  spotifyController.getTopTracks
+);
+
+// GET /api/spotify/top/artists - Top artists this week
+router.get(
+  "/top/artists",
+  strictLimiter,
+  cache(cacheConfig.presets.standard),
+  spotifyController.getTopArtists
+);
+
+// GET /api/spotify/top/genres - Top genres this week
+router.get(
+  "/top/genres",
+  strictLimiter,
+  cache(cacheConfig.presets.standard),
+  spotifyController.getTopGenres
+);
+
 module.exports = router;
