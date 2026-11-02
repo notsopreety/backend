@@ -46,6 +46,8 @@ const envSchema = z.object({
     }),
   CLOUDFLARE_ACCOUNT_ID: z.string().optional(),
   CLOUDFLARE_API_TOKEN: z.string().optional(),
+  STATSFM_USER_ID: z.string().default("31rwpif76pzrubo24c2imywnyisu"),
+  STATSFM_TOKEN: z.string().optional(),
 });
 
 const parsedEnv = envSchema.safeParse(process.env);

@@ -20,7 +20,8 @@ backend/
 │   │   └── spotify.controller.js # Spotify download controller
 │   ├── ai.controller.js       # AI chat controller (GET & POST) and models catalog
 │   ├── health.controller.js   # Health and system monitoring controller
-│   └── patro.controller.js    # Nepali calendar (Patro) controller
+│   ├── patro.controller.js    # Nepali calendar (Patro) controller
+│   └── spotify.controller.js  # Stats.fm Spotify profile controller
 ├── middlewares/
 │   ├── cache.js               # In-memory caching middleware (X-Cache: HIT/MISS)
 │   ├── errorHandler.js        # Centralized operational and exception error handler
@@ -34,7 +35,8 @@ backend/
 │   ├── index.js               # Central routes registry
 │   ├── ai.routes.js           # AI chat and models endpoints (/api/ai)
 │   ├── health.routes.js       # Healthcheck routes (/api/health)
-│   └── patro.routes.js        # Nepali calendar route (/api/patro)
+│   ├── patro.routes.js        # Nepali calendar route (/api/patro)
+│   └── spotify.routes.js      # Stats.fm profile routes (/api/spotify)
 ├── schemas/
 │   ├── download/
 │   │   ├── pinterest.schema.js # Pinterest URL schema
@@ -49,6 +51,7 @@ backend/
 │   │   └── spotify.service.js # MusicFab Spotify API scraper & retry logic
 │   ├── ai.service.js          # DuckGPT / Workers AI service logic
 │   ├── patro.service.js       # Daily Nepali calendar scraping and parsing
+│   ├── spotify.service.js     # Stats.fm recent streams for the configured user
 │   └── index.js               # Services export index
 ├── utils/
 │   ├── cache.js               # Memory cache storage with TTL, stats & auto-pruning
@@ -235,6 +238,7 @@ npm start
 - `GET /api/ai/chat?prompt=...` — DuckGPT AI Chat (GET)
 - `POST /api/ai/chat` — DuckGPT AI Chat with History (POST)
 - `GET /api/ai/models` — Supported AI Models Catalog
+- `GET /api/spotify/recent` — Latest Spotify streams from Stats.fm (Cached 1m)
 - `GET /api/download/spotify?url=...` — Spotify Media & Download Extractor (Cached 5m)
 - `POST /api/download/spotify` — Spotify Media & Download Extractor JSON (Cached 5m)
 - `GET /api/download/pinterest?url=...` — Pinterest Image & Video Media Extractor (Cached 5m)

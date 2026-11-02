@@ -30,13 +30,15 @@ Shared memory between **Antigravity** and **Opencode**.
 | `GET, POST /api/download/spotify` | Scraper | `routes/download/spotify.routes.js`, `controllers/download/spotify.controller.js`, `services/download/spotify.service.js` | MusicFab API |
 | `GET, POST /api/download/pinterest` | Scraper | `routes/download/pinterest.routes.js`, `controllers/download/pinterest.controller.js`, `services/download/pinterest.service.js` | PinsDownload (`pinsdownload.org`) via Cheerio |
 | `GET /api/patro`, `/detailed` | Scraper | `routes/patro.routes.js`, `controllers/patro.controller.js`, `services/patro.service.js` | `nepalicalendar.rat32.com` via Cheerio |
+| `GET /api/spotify/recent` | Profile | `routes/spotify.routes.js`, `controllers/spotify.controller.js`, `services/spotify.service.js` | Stats.fm (`api-v2.stats.fm`) |
 
 ## 4. Current State & Memory
 - Initial codebase analysis completed by Antigravity.
 - Baseline structure and dependencies verified.
 - Codebase is functional and modular.
 - OpenCode ran 3 parallel read-only audits and applied security/correctness fixes (see `CHANGES.md`).
-- `npm test` now runs 6 assert-based checks (`test/selfcheck.test.js`), all passing.
+- `npm test` now runs 7 assert-based checks (`test/selfcheck.test.js`), all passing.
+- Added `GET /api/spotify/recent` (Stats.fm, configured via `STATSFM_USER_ID`/optional `STATSFM_TOKEN`).
 
 ## 5. Task Log
 
@@ -49,3 +51,10 @@ Shared memory between **Antigravity** and **Opencode**.
 - Rate-limit `retryAfterSeconds` now uses the real reset time; global limiter runs before body parsing.
 - Production errors hide upstream 5xx details; discovery paths respect `API_PREFIX`; documented cache/Cloudflare env vars; README route instructions match the explicit registry.
 - Left as-is: `patro?lang` is still ignored (single upstream source), `trust proxy` stays `1` for Vercel, cache remains per-instance/in-memory, scrapers remain selector-coupled, unused barrels/common schemas remain.
+
+### 2026-11-02 - OpenCode - Spotify recent streams
+- Added `GET /api/spotify/recent` -> `routes/spotify.routes.js` -> `controllers/spotify.controller.js` -> `services/spotify.service.js`.
+- Calls Stats.fm `users/{STATSFM_USER_ID}/streams/recent`; auth header only when `STATSFM_TOKEN` is set.
+- Response is normalized: `userId`, `total`, and `streams[]` with `playedAt`, `platform`, clean `track` (duration formatted, Spotify URL/preview/image), `artists[]`, `album`, and parsed Spotify `context`.
+- Cached for 60s with `strictLimiter`. No request params yet.
+- Added a stubbed route test; `npm test` is now 7/7 passing.

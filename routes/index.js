@@ -7,6 +7,7 @@ const ApiResponse = require("../utils/apiResponse");
 const aiRoutes = require("./ai.routes");
 const spotifyRoutes = require("./download/spotify.routes");
 const pinterestRoutes = require("./download/pinterest.routes");
+const spotifyProfileRoutes = require("./spotify.routes");
 const healthRoutes = require("./health.routes");
 const patroRoutes = require("./patro.routes");
 
@@ -28,6 +29,12 @@ const routeDefinitions = [
     mountPath: "/download/pinterest",
     routeModule: pinterestRoutes,
     file: "download/pinterest.routes.js",
+  },
+  {
+    name: "spotify",
+    mountPath: "/spotify",
+    routeModule: spotifyProfileRoutes,
+    file: "spotify.routes.js",
   },
   {
     name: "health",

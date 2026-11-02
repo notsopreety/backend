@@ -119,3 +119,52 @@ test("HTTP contract and AI model allowlist", async (t) => {
   res = await get("/api/nope");
   assert.equal(res.status, 404);
 });
+
+test("GET /api/spotify/recent returns a clean Stats.fm mapping", async (t) => {
+  const httpClient = require("../utils/httpClient");
+  const originalGet = httpClient.get;
+  httpClient.get = async () => ({
+    data: {
+      items: [
+        {
+          platform: "SPOTIFY",
+          endTime: "2026-11-02T11:36:19.726Z",
+          durationMs: 170769,
+          contextId: "spotify:artist:6NTcSISlIHPvDleyAkOTqP",
+          track: {
+            id: 299708721,
+            name: "Dafli Wale - The Hustle Flip",
+            durationMs: 170769,
+            explicit: false,
+            externalIds: { spotify: ["1DNq38bmMaJESaZhVbaqfx"] },
+            spotifyPreview: null,
+            albums: [{ id: 30521716, name: "MTV Hustle 4", image: "https://img/album" }],
+            artists: [{ id: 1716759, name: "Aditya Pushkarna", image: "https://img/artist" }],
+          },
+        },
+      ],
+    },
+  });
+  t.after(() => { httpClient.get = originalGet; });
+
+  const server = app.listen(0);
+  t.after(() => {
+    server.closeAllConnections();
+    server.close();
+  });
+  await new Promise((resolve) => server.once("listening", resolve));
+  const base = `http://127.0.0.1:${server.address().port}`;
+
+  const res = await fetch(`${base}/api/spotify/recent`);
+  const body = await res.json();
+  assert.equal(res.status, 200);
+  assert.equal(body.data.total, 1);
+  const stream = body.data.streams[0];
+  assert.equal(stream.track.name, "Dafli Wale - The Hustle Flip");
+  assert.equal(stream.track.duration, "2:50");
+  assert.equal(stream.track.spotifyUrl, "https://open.spotify.com/track/1DNq38bmMaJESaZhVbaqfx");
+  assert.equal(stream.artists[0].name, "Aditya Pushkarna");
+  assert.equal(stream.album.name, "MTV Hustle 4");
+  assert.equal(stream.context.spotifyUrl, "https://open.spotify.com/artist/6NTcSISlIHPvDleyAkOTqP");
+  assert.equal("externalIds" in stream.track, false);
+});
