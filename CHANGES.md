@@ -47,3 +47,26 @@ Files touched: `AGENTS.md`, `CHANGES.md`, `SKILL.md`
 - Initialized [AGENTS.md](file:///home/sawmer/codes/backend/AGENTS.md) as shared persistent memory log, active endpoints directory, and collaboration protocol.
 - Both agents (Antigravity & OpenCode) now share identical context, constraints (`SKILL.md` Ponytail mode), and tracking conventions (`CHANGES.md`).
 
+
+## 2026-11-02 - OpenCode - audit + security/correctness fixes
+
+Checkpoint: `0d0652a` (fixes committed here; this log entry is the follow-up docs commit)
+Files touched: `AGENTS.md`, `.env.example`, `README.md`, `index.js`, `config/{env,cache.config,rateLimit.config}.js`, `middlewares/{validate,cache,errorHandler}.js`, `routes/index.js`, `routes/patro.routes.js`, `routes/download/{spotify,pinterest}.routes.js`, `schemas/{ai.schema.js,download/spotify.schema.js,download/pinterest.schema.js}`, `services/{ai.service.js,download/spotify.service.js}`, `utils/cache.js`, `package.json`, `test/selfcheck.test.js`
+
+### Fixed
+1. Express 5 validation: `validate` now uses `Object.defineProperty` for `query`/`params`, so sanitized/coerced values actually reach controllers (trim/defaults were previously lost).
+2. Provider allowlists: Spotify and Pinterest schemas parse `new URL()` and check HTTP(S) + exact/known hosts, blocking `open.spotify.com.evil.com`, `pinterest.com.evil.com`, `pinterest.evil.com`, `ftp://`, and brand-in-query tricks.
+3. AI SSRF/path injection: `model` must match `SUPPORTED_MODELS` before it is interpolated into the Cloudflare `/ai/run/{model}` URL.
+4. AI robustness: history strings are parsed then item-validated via `pipe`; malformed JSON stays lenient; response text is coerced to string before regex.
+5. Cache: runs after validation, keys on sanitized data (junk query params no longer fragment it), reads `noCache` from the raw URL, and `X-No-Cache` is CORS-allowed. `MemoryCache.has()` no longer moves hit/miss counters.
+6. Rate limit: `retryAfterSeconds` uses the actual reset time; global limiter now runs before JSON/urlencoded parsing.
+7. Errors: production hides upstream 5xx `details` and non-operational error codes. Removed unused `ApiError` import.
+8. Config/docs: added `CACHE_ENABLED`, `CACHE_DEFAULT_TTL_SECONDS`, `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN` to `env.js`/.env.example; discovery paths honor `API_PREFIX`; README now documents the explicit route registry and correct file paths.
+9. Tests: added `test/selfcheck.test.js` (6 checks) and `npm test` now runs `node --test`; all pass.
+
+### Left as-is
+- `patro?lang` is still ignored (only one upstream source; no translation implemented).
+- `trust proxy` remains hardcoded to `1` (correct for Vercel; direct/bare deployments can still spoof `X-Forwarded-For`).
+- In-memory cache is per-instance and lost on cold start.
+- Scrapers remain coupled to upstream HTML selectors.
+- Unused barrels (`schemas/index.js`, `services/index.js`) and unused `common.schema.js`/`patroDetailedResponseSchema`/`createRateLimiter` remain.
