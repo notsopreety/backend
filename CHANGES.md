@@ -111,7 +111,7 @@ Files touched: `routes/spotify.routes.js`, `controllers/spotify.controller.js`, 
 
 ## 2026-11-02 - OpenCode - Spotify route index
 
-Checkpoint: `$(git rev-parse --short HEAD)` (fix commit; this log entry is the follow-up docs commit)
+Checkpoint: `42bf266` (fix commit; this log entry is the follow-up docs commit)
 Files touched: `routes/spotify.routes.js`, `test/selfcheck.test.js`, `README.md`, `AGENTS.md`
 
 ### Fixed
