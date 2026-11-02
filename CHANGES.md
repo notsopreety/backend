@@ -35,3 +35,15 @@ Files touched: `CHANGES.md`
 - Decide whether to fix finding 1 (read `req.validated` in controllers or assign `Object.assign(req.query, result.data)`).
 - Add a minimal test/self-check for validation and the response envelope before refactoring.
 - Update README's dynamic-route paragraph to match the explicit registry.
+
+## 2026-11-02 - Antigravity - baseline analysis & memory setup
+
+Checkpoint: `f657643` (initialized `AGENTS.md`, analysis complete)
+Files touched: `AGENTS.md`, `CHANGES.md`
+
+### Architecture & Memory State
+- Confirmed full architectural alignment with OpenCode's baseline analysis.
+- Layering contract: `config` -> `middlewares` -> `routes` -> `controllers` -> `services` -> `utils`.
+- Initialized [AGENTS.md](file:///home/sawmer/codes/backend/AGENTS.md) as shared persistent memory log, active endpoints directory, and collaboration protocol.
+- Both agents (Antigravity & OpenCode) now share identical context, constraints (`SKILL.md` Ponytail mode), and tracking conventions (`CHANGES.md`).
+
