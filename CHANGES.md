@@ -108,3 +108,12 @@ Files touched: `routes/spotify.routes.js`, `controllers/spotify.controller.js`, 
 ### Verified
 - Live calls: tracks 50, artists 5, genres 8.
 - Stubbed tests cover all three routes and assert every upstream URL uses `?range=weeks`. `npm test` = 8/8.
+
+## 2026-11-02 - OpenCode - Spotify route index
+
+Checkpoint: `$(git rev-parse --short HEAD)` (fix commit; this log entry is the follow-up docs commit)
+Files touched: `routes/spotify.routes.js`, `test/selfcheck.test.js`, `README.md`, `AGENTS.md`
+
+### Fixed
+- `GET /api/spotify/` (and `/api/spotify`) no longer returns 404. The mount root now returns `data.endpoints` with `/recent`, `/top/tracks`, `/top/artists`, `/top/genres`.
+- Added assertions for both `/api/spotify/` and `/api/spotify`; `npm test` = 8/8.
