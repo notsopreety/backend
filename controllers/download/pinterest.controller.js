@@ -7,23 +7,10 @@ const asyncHandler = require("../../utils/asyncHandler");
  */
 class PinterestController {
   /**
-   * Handle GET /api/download/pinterest?url=...
+   * Handle GET (query) and POST (body) /api/download/pinterest
    */
-  getDownload = asyncHandler(async (req, res) => {
-    const { url } = req.query;
-    const data = await pinterestService.fetchPin(url);
-
-    return ApiResponse.success(res, {
-      message: "Pinterest media retrieved successfully",
-      data,
-    });
-  });
-
-  /**
-   * Handle POST /api/download/pinterest
-   */
-  postDownload = asyncHandler(async (req, res) => {
-    const { url } = req.body;
+  download = asyncHandler(async (req, res) => {
+    const { url } = req.method === "GET" ? req.query : req.body;
     const data = await pinterestService.fetchPin(url);
 
     return ApiResponse.success(res, {

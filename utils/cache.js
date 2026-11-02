@@ -1,11 +1,12 @@
 const cacheConfig = require("../config/cache.config");
 
 /**
- * High-Performance In-Memory Cache Store with TTL & Auto-Pruning
+ * High-Performance In-Memory Cache Store with TTL, LRU eviction & Auto-Pruning
  */
 class MemoryCache {
   constructor() {
     this.store = new Map();
+    this.maxEntries = cacheConfig.maxEntries;
     this.hits = 0;
     this.misses = 0;
 
@@ -30,6 +31,13 @@ class MemoryCache {
     if (!cacheConfig.enabled) return;
 
     const expiresAt = Date.now() + ttlSeconds * 1000;
+
+    if (this.store.has(key)) {
+      this.store.delete(key); // refresh recency
+    } else if (this.store.size >= this.maxEntries) {
+      this.evict();
+    }
+
     this.store.set(key, { value, expiresAt, ttl: ttlSeconds });
   }
 
@@ -56,6 +64,10 @@ class MemoryCache {
       return null;
     }
 
+    // Refresh recency so hot keys survive eviction
+    this.store.delete(key);
+    this.store.set(key, item);
+
     this.hits++;
     return item.value;
   }
@@ -65,8 +77,7 @@ class MemoryCache {
    * @param {string} key
    * @returns {boolean}
    */
-  has(key) {
-    // Don't call get(): that would corrupt hit/miss metrics
+  has(key) {    // Don't call get(): that would corrupt hit/miss metrics
     const item = this.store.get(key);
     if (!item) return false;
     if (Date.now() > item.expiresAt) {
@@ -74,14 +85,6 @@ class MemoryCache {
       return false;
     }
     return true;
-  }
-
-  /**
-   * Delete a key
-   * @param {string} key
-   */
-  del(key) {
-    return this.store.delete(key);
   }
 
   /**
@@ -106,12 +109,31 @@ class MemoryCache {
   }
 
   /**
+   * Drop the oldest entry, preferring an expired one when available.
+   */
+  evict() {
+    const now = Date.now();
+    for (const [key, item] of this.store.entries()) {
+      if (now > item.expiresAt) {
+        this.store.delete(key);
+        return;
+      }
+    }
+
+    const oldestKey = this.store.keys().next().value;
+    if (oldestKey !== undefined) {
+      this.store.delete(oldestKey);
+    }
+  }
+
+  /**
    * Get cache metrics
    */
   getStats() {
     return {
       enabled: cacheConfig.enabled,
       keysCount: this.store.size,
+      maxEntries: this.maxEntries,
       hits: this.hits,
       misses: this.misses,
       hitRate:

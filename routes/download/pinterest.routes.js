@@ -19,7 +19,7 @@ router.get(
   strictLimiter,
   validate({ query: pinterestDownloadSchema }),
   cache(cacheConfig.presets.standard),
-  pinterestController.getDownload
+  pinterestController.download
 );
 
 // GET /api/download/pinterest/download?url=... (Alias)
@@ -28,7 +28,7 @@ router.get(
   strictLimiter,
   validate({ query: pinterestDownloadSchema }),
   cache(cacheConfig.presets.standard),
-  pinterestController.getDownload
+  pinterestController.download
 );
 
 // POST /api/download/pinterest
@@ -37,7 +37,7 @@ router.post(
   strictLimiter,
   validate({ body: pinterestDownloadSchema }),
   cache(cacheConfig.presets.standard),
-  pinterestController.postDownload
+  pinterestController.download
 );
 
 // POST /api/download/pinterest/download (Alias)
@@ -46,7 +46,7 @@ router.post(
   strictLimiter,
   validate({ body: pinterestDownloadSchema }),
   cache(cacheConfig.presets.standard),
-  pinterestController.postDownload
+  pinterestController.download
 );
 
 module.exports = router;

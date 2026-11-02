@@ -2,11 +2,9 @@ const express = require("express");
 const router = express.Router();
 
 const patroController = require("../controllers/patro.controller");
-const validate = require("../middlewares/validate");
 const cache = require("../middlewares/cache");
 const cacheConfig = require("../config/cache.config");
 const { strictLimiter } = require("../middlewares/rateLimiter");
-const { patroQuerySchema } = require("../schemas/patro.schema");
 
 /**
  * Patro Routes
@@ -17,7 +15,6 @@ const { patroQuerySchema } = require("../schemas/patro.schema");
 router.get(
   "/detailed",
   strictLimiter,
-  validate({ query: patroQuerySchema }),
   cache(cacheConfig.presets.calendar),
   patroController.getDetailed
 );
@@ -26,7 +23,6 @@ router.get(
 router.get(
   "/",
   strictLimiter,
-  validate({ query: patroQuerySchema }),
   cache(cacheConfig.presets.calendar),
   patroController.getDetailed
 );

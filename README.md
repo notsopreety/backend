@@ -41,20 +41,17 @@ backend/
 │   ├── download/
 │   │   ├── pinterest.schema.js # Pinterest URL schema
 │   │   └── spotify.schema.js  # Spotify URL schema
-│   ├── common.schema.js       # Reusable schemas (URL, pagination, IDs)
-│   ├── ai.schema.js           # AI chat validation schemas
-│   ├── patro.schema.js        # Patro validation schemas
-│   └── index.js               # Schemas export index
+│   └── ai.schema.js           # AI chat validation schemas
 ├── services/
 │   ├── download/
 │   │   ├── pinterest.service.js # PinsDownload scraper & media parser
-│   │   └── spotify.service.js # MusicFab Spotify API scraper & retry logic
+│   │   └── spotify.service.js # MusicFab Spotify API client & retry logic
 │   ├── ai.service.js          # DuckGPT / Workers AI service logic
 │   ├── patro.service.js       # Daily Nepali calendar scraping and parsing
-│   ├── spotify.service.js     # Stats.fm recent streams for the configured user
-│   └── index.js               # Services export index
+│   └── spotify.service.js     # Stats.fm recent streams + weekly top data
 ├── utils/
-│   ├── cache.js               # Memory cache storage with TTL, stats & auto-pruning
+│   ├── cache.js               # Bounded LRU memory cache with TTL, stats & auto-pruning
+│   ├── retry.js               # One-retry helper for transient upstream failures
 │   ├── apiError.js            # Custom operational ApiError class with HTTP status codes
 │   ├── apiResponse.js         # Standardized JSON response envelope
 │   ├── asyncHandler.js        # Async controller wrapper removing try/catch boilerplate
@@ -82,18 +79,24 @@ Routes are imported and mounted explicitly in `routes/index.js` (required for Ve
 - **Strict Limiter**: Applied to heavy scraping / parsing endpoints (`30 req / 15 min`).
 - Returns standardized JSON with HTTP `429` and `retryAfterSeconds` details.
 
-### 3. Zod-Powered Request Schema Validation
+### 3. Bounded, Coalesced Response Cache
+- Cached GET/POST responses honor `X-Cache: HIT/MISS/COALESCED/BYPASS` and `X-Cache-TTL`.
+- Identical concurrent misses share one upstream call, so a cold cache cannot stampede a scraper.
+- The in-memory store is LRU-bounded by `CACHE_MAX_ENTRIES` (default 500) to cap memory.
+- Clients can bypass with `?noCache=true`, `X-No-Cache: true`, or `Cache-Control: no-cache`.
+
+### 4. Zod-Powered Request Schema Validation
 Incoming parameters (`query`, `body`, `params`) are validated and sanitized before reaching the controller:
 ```javascript
 router.get(
-  "/detailed",
+  "/",
   strictLimiter,
-  validate({ query: patroQuerySchema }),
-  patroController.getDetailed
+  validate({ query: spotifyDownloadSchema }),
+  spotifyController.download
 );
 ```
 
-### 4. Standardized Response & Error Contracts
+### 5. Standardized Response & Error Contracts
 All API responses follow a uniform structure:
 
 **Success (200 / 201):**
@@ -174,8 +177,8 @@ const ApiResponse = require("../../utils/apiResponse");
 const asyncHandler = require("../../utils/asyncHandler");
 
 class SpotifyController {
-  getDownload = asyncHandler(async (req, res) => {
-    const { url } = req.query;
+  download = asyncHandler(async (req, res) => {
+    const { url } = req.method === "GET" ? req.query : req.body;
     const data = await spotifyService.fetchTrack(url);
     return ApiResponse.success(res, {
       message: "Spotify track fetched successfully",
@@ -198,7 +201,7 @@ const { strictLimiter } = require("../../middlewares/rateLimiter");
 const { spotifyDownloadSchema } = require("../../schemas/download/spotify.schema");
 
 // GET /api/download/spotify?url=...
-router.get("/", strictLimiter, validate({ query: spotifyDownloadSchema }), spotifyController.getDownload);
+router.get("/", strictLimiter, validate({ query: spotifyDownloadSchema }), spotifyController.download);
 
 module.exports = router;
 ```

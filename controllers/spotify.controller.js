@@ -2,6 +2,11 @@ const spotifyService = require("../services/spotify.service");
 const ApiResponse = require("../utils/apiResponse");
 const asyncHandler = require("../utils/asyncHandler");
 
+const respond = (message, load) =>
+  asyncHandler(async (req, res) =>
+    ApiResponse.success(res, { message, data: await load() })
+  );
+
 /**
  * Spotify Profile Controller (Stats.fm)
  */
@@ -9,50 +14,30 @@ class SpotifyController {
   /**
    * GET /api/spotify/recent
    */
-  getRecent = asyncHandler(async (req, res) => {
-    const data = await spotifyService.getRecentStreams();
-
-    return ApiResponse.success(res, {
-      message: "Recent Spotify streams retrieved successfully",
-      data,
-    });
-  });
+  getRecent = respond("Recent Spotify streams retrieved successfully", () =>
+    spotifyService.getRecentStreams()
+  );
 
   /**
    * GET /api/spotify/top/tracks
    */
-  getTopTracks = asyncHandler(async (req, res) => {
-    const data = await spotifyService.getTopTracks();
-
-    return ApiResponse.success(res, {
-      message: "Top weekly Spotify tracks retrieved successfully",
-      data,
-    });
-  });
+  getTopTracks = respond("Top weekly Spotify tracks retrieved successfully", () =>
+    spotifyService.getTopTracks()
+  );
 
   /**
    * GET /api/spotify/top/artists
    */
-  getTopArtists = asyncHandler(async (req, res) => {
-    const data = await spotifyService.getTopArtists();
-
-    return ApiResponse.success(res, {
-      message: "Top weekly Spotify artists retrieved successfully",
-      data,
-    });
-  });
+  getTopArtists = respond("Top weekly Spotify artists retrieved successfully", () =>
+    spotifyService.getTopArtists()
+  );
 
   /**
    * GET /api/spotify/top/genres
    */
-  getTopGenres = asyncHandler(async (req, res) => {
-    const data = await spotifyService.getTopGenres();
-
-    return ApiResponse.success(res, {
-      message: "Top weekly Spotify genres retrieved successfully",
-      data,
-    });
-  });
+  getTopGenres = respond("Top weekly Spotify genres retrieved successfully", () =>
+    spotifyService.getTopGenres()
+  );
 }
 
 module.exports = new SpotifyController();

@@ -44,6 +44,13 @@ const envSchema = z.object({
     .refine((val) => Number.isFinite(val) && val > 0, {
       message: "CACHE_DEFAULT_TTL_SECONDS must be a positive number",
     }),
+  CACHE_MAX_ENTRIES: z
+    .string()
+    .default("500")
+    .transform((val) => parseInt(val, 10))
+    .refine((val) => Number.isFinite(val) && val > 0, {
+      message: "CACHE_MAX_ENTRIES must be a positive number",
+    }),
   CLOUDFLARE_ACCOUNT_ID: z.string().optional(),
   CLOUDFLARE_API_TOKEN: z.string().optional(),
   STATSFM_USER_ID: z.string().min(1, "STATSFM_USER_ID is required"),

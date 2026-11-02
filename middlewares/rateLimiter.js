@@ -11,19 +11,7 @@ const globalLimiter = rateLimit(rateLimitConfig.global);
  */
 const strictLimiter = rateLimit(rateLimitConfig.strict);
 
-/**
- * Custom rate limiter factory
- * @param {Object} customOptions
- */
-const createRateLimiter = (customOptions = {}) => {
-  return rateLimit({
-    ...rateLimitConfig.global,
-    ...customOptions,
-  });
-};
-
 module.exports = {
   globalLimiter,
   strictLimiter,
-  createRateLimiter,
 };

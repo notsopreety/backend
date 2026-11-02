@@ -25,9 +25,7 @@ const validate = (schemas = {}) => {
     const errors = [];
     req.validated = req.validated || {};
 
-    const availableTargets = ["query", "body", "params"];
-
-    for (const target of availableTargets) {
+    for (const target of ["query", "body", "params"]) {
       const schema = targets[target];
       if (schema) {
         const result = schema.safeParse(req[target]);

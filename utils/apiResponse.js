@@ -26,13 +26,6 @@ class ApiResponse {
   }
 
   /**
-   * Send a created response (HTTP 201)
-   */
-  static created(res, { message = "Resource created successfully", data = null, meta = null } = {}) {
-    return ApiResponse.success(res, { statusCode: 201, message, data, meta });
-  }
-
-  /**
    * Send an error response
    * @param {import('express').Response} res
    * @param {Object} options

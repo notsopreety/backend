@@ -84,12 +84,16 @@ const mapStream = (item) => {
   };
 };
 
+const mapRank = (item) => ({
+  position: item?.position ?? null,
+  streams: item?.streams ?? null,
+  indicator: item?.indicator ?? null,
+});
+
 const mapTopTrack = (item) => {
   const track = item?.track || {};
   return {
-    position: item?.position ?? null,
-    streams: item?.streams ?? null,
-    indicator: item?.indicator ?? null,
+    ...mapRank(item),
     track: mapTrack(track),
     artists: mapArtists(track.artists),
     album: mapAlbum(track),
@@ -97,16 +101,12 @@ const mapTopTrack = (item) => {
 };
 
 const mapTopArtist = (item) => ({
-  position: item?.position ?? null,
-  streams: item?.streams ?? null,
-  indicator: item?.indicator ?? null,
+  ...mapRank(item),
   ...mapArtist(item?.artist || {}),
 });
 
 const mapTopGenre = (item) => ({
-  position: item?.position ?? null,
-  streams: item?.streams ?? null,
-  indicator: item?.indicator ?? null,
+  ...mapRank(item),
   genre: item?.genre?.tag ?? null,
   artistCount: item?.artistCount ?? null,
   artists: (item?.previewArtists || []).map(mapTopArtist),
@@ -141,35 +141,30 @@ class SpotifyService {
     }
   }
 
-  async getRecentStreams() {
+  async getSection(path, mapper) {
     const items = await this.getItems(
-      `/users/${encodeURIComponent(STATSFM_USER_ID)}/streams/recent`
+      `/users/${encodeURIComponent(STATSFM_USER_ID)}/${path}`
     );
-    const streams = items.map(mapStream);
+    return items.map(mapper);
+  }
+
+  async getRecentStreams() {
+    const streams = await this.getSection("streams/recent", mapStream);
     return { userId: STATSFM_USER_ID, total: streams.length, streams };
   }
 
   async getTopTracks() {
-    const items = await this.getItems(
-      `/users/${encodeURIComponent(STATSFM_USER_ID)}/top/tracks?range=weeks`
-    );
-    const tracks = items.map(mapTopTrack);
+    const tracks = await this.getSection("top/tracks?range=weeks", mapTopTrack);
     return { userId: STATSFM_USER_ID, total: tracks.length, tracks };
   }
 
   async getTopArtists() {
-    const items = await this.getItems(
-      `/users/${encodeURIComponent(STATSFM_USER_ID)}/top/artists?range=weeks`
-    );
-    const artists = items.map(mapTopArtist);
+    const artists = await this.getSection("top/artists?range=weeks", mapTopArtist);
     return { userId: STATSFM_USER_ID, total: artists.length, artists };
   }
 
   async getTopGenres() {
-    const items = await this.getItems(
-      `/users/${encodeURIComponent(STATSFM_USER_ID)}/top/genres?range=weeks`
-    );
-    const genres = items.map(mapTopGenre);
+    const genres = await this.getSection("top/genres?range=weeks", mapTopGenre);
     return { userId: STATSFM_USER_ID, total: genres.length, genres };
   }
 }

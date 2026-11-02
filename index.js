@@ -16,8 +16,8 @@ const app = express();
 // Trust reverse proxies (Vercel, Cloudflare, Nginx, Heroku) for IP rate-limiting & SSL detection
 app.set("trust proxy", 1);
 
-// Pretty JSON output formatting
-app.set("json spaces", 2);
+// Pretty JSON only in development; compact payloads in production/test
+app.set("json spaces", env.NODE_ENV === "development" ? 2 : 0);
 
 // Security Headers
 app.use(
@@ -32,18 +32,19 @@ app.use(
         origin: env.CORS_ORIGIN === "*" ? "*" : env.CORS_ORIGIN.split(",").map((o) => o.trim()),
         methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
         allowedHeaders: ["Content-Type", "Authorization", "X-Requested-With", "X-No-Cache"],
+        maxAge: 86400,
     })
 );
 
 // Serve static assets from public/ (favicons, images, css, etc.)
-app.use(express.static(path.join(__dirname, "public"), { index: false }));
+app.use(express.static(path.join(__dirname, "public"), { index: false, maxAge: "1d" }));
 
 // Global Rate Limiter (before body parsing so large payloads are throttled first)
 app.use(globalLimiter);
 
-// Request Parsing
-app.use(express.json({ limit: "10mb" }));
-app.use(express.urlencoded({ extended: true, limit: "10mb" }));
+// Request Parsing (1mb is far above normal prompt/URL payloads)
+app.use(express.json({ limit: "1mb" }));
+app.use(express.urlencoded({ extended: true, limit: "1mb" }));
 
 // HTTP Request Logger
 if (env.NODE_ENV !== "test") {
@@ -96,9 +97,15 @@ if (require.main === module) {
     });
 
     // Graceful shutdown handling
+    let shuttingDown = false;
     const shutdown = (signal) => {
+        if (shuttingDown) return;
+        shuttingDown = true;
         console.log(`\n🛑 Received ${signal}. Gracefully shutting down...`);
+        const force = setTimeout(() => process.exit(1), 10000);
+        if (force.unref) force.unref();
         server.close(() => {
+            clearTimeout(force);
             console.log("💥 Process terminated.");
             process.exit(0);
         });
@@ -106,6 +113,15 @@ if (require.main === module) {
 
     process.on("SIGTERM", () => shutdown("SIGTERM"));
     process.on("SIGINT", () => shutdown("SIGINT"));
+
+    process.on("unhandledRejection", (reason) => {
+        console.error(`[${new Date().toISOString()}] ❌ Unhandled rejection:`, reason);
+    });
+
+    process.on("uncaughtException", (error) => {
+        console.error(`[${new Date().toISOString()}] ❌ Uncaught exception:`, error);
+        shutdown("uncaughtException");
+    });
 }
 
 // Export for Vercel serverless functions and testing

@@ -19,7 +19,7 @@ router.get(
   strictLimiter,
   validate({ query: spotifyDownloadSchema }),
   cache(cacheConfig.presets.standard),
-  spotifyController.getDownload
+  spotifyController.download
 );
 
 // GET /api/download/spotify/download?url=... (Alias)
@@ -28,7 +28,7 @@ router.get(
   strictLimiter,
   validate({ query: spotifyDownloadSchema }),
   cache(cacheConfig.presets.standard),
-  spotifyController.getDownload
+  spotifyController.download
 );
 
 // POST /api/download/spotify
@@ -37,7 +37,7 @@ router.post(
   strictLimiter,
   validate({ body: spotifyDownloadSchema }),
   cache(cacheConfig.presets.standard),
-  spotifyController.postDownload
+  spotifyController.download
 );
 
 // POST /api/download/spotify/download (Alias)
@@ -46,7 +46,7 @@ router.post(
   strictLimiter,
   validate({ body: spotifyDownloadSchema }),
   cache(cacheConfig.presets.standard),
-  spotifyController.postDownload
+  spotifyController.download
 );
 
 module.exports = router;

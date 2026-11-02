@@ -7,23 +7,10 @@ const asyncHandler = require("../../utils/asyncHandler");
  */
 class SpotifyController {
   /**
-   * Handle GET /api/download/spotify?url=...
+   * Handle GET (query) and POST (body) /api/download/spotify
    */
-  getDownload = asyncHandler(async (req, res) => {
-    const { url } = req.query;
-    const data = await spotifyService.fetchTrack(url);
-
-    return ApiResponse.success(res, {
-      message: "Spotify track retrieved successfully",
-      data,
-    });
-  });
-
-  /**
-   * Handle POST /api/download/spotify
-   */
-  postDownload = asyncHandler(async (req, res) => {
-    const { url } = req.body;
+  download = asyncHandler(async (req, res) => {
+    const { url } = req.method === "GET" ? req.query : req.body;
     const data = await spotifyService.fetchTrack(url);
 
     return ApiResponse.success(res, {

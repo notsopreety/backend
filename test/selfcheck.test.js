@@ -82,6 +82,7 @@ test("cache key ignores stripped query junk", () => {
     setHeader(k, v) { this.headers[k] = v; },
     status() { return this; },
     json(body) { this.body = body; return this; },
+    on() { return this; },
   });
 
   const first = response();
@@ -264,4 +265,90 @@ test("GET /api/spotify/top/* returns weekly, normalized data", async (t) => {
 
   assert.equal(requests.length, 3);
   assert.ok(requests.every((url) => url.includes("?range=weeks")));
+});
+
+test("cache evicts least-recently-used entries at maxEntries", () => {
+  memoryCache.clear();
+  const originalMax = memoryCache.maxEntries;
+  memoryCache.maxEntries = 2;
+
+  try {
+    memoryCache.set("a", 1, 60);
+    memoryCache.set("b", 2, 60);
+    memoryCache.get("a"); // refresh "a", making "b" the oldest
+    memoryCache.set("c", 3, 60);
+
+    assert.equal(memoryCache.getStats().keysCount, 2);
+    assert.equal(memoryCache.get("b"), null);
+    assert.equal(memoryCache.get("a"), 1);
+  } finally {
+    memoryCache.maxEntries = originalMax;
+    memoryCache.clear();
+  }
+});
+
+test("withRetry retries transient errors but never ApiError", async () => {
+  const withRetry = require("../utils/retry");
+  const ApiError = require("../utils/apiError");
+
+  let calls = 0;
+  const result = await withRetry(
+    async () => {
+      calls++;
+      if (calls < 2) throw new Error("transient");
+      return "ok";
+    },
+    "Test Provider",
+    { delayMs: 0 }
+  );
+  assert.equal(result, "ok");
+  assert.equal(calls, 2);
+
+  calls = 0;
+  await assert.rejects(
+    withRetry(
+      async () => {
+        calls++;
+        throw ApiError.badRequest("stop now");
+      },
+      "Test Provider",
+      { delayMs: 0 }
+    ),
+    /stop now/
+  );
+  assert.equal(calls, 1);
+});
+
+test("concurrent cache misses coalesce into one upstream call", async (t) => {
+  const httpClient = require("../utils/httpClient");
+  const originalGet = httpClient.get;
+  memoryCache.clear();
+  let calls = 0;
+
+  httpClient.get = async () => {
+    calls++;
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    return { data: { items: [] } };
+  };
+  t.after(() => {
+    httpClient.get = originalGet;
+    memoryCache.clear();
+  });
+
+  const server = app.listen(0);
+  t.after(() => {
+    server.closeAllConnections();
+    server.close();
+  });
+  await new Promise((resolve) => server.once("listening", resolve));
+  const base = `http://127.0.0.1:${server.address().port}`;
+
+  const responses = await Promise.all(
+    Array.from({ length: 5 }, () => fetch(`${base}/api/spotify/recent`))
+  );
+
+  assert.equal(calls, 1);
+  for (const res of responses) {
+    assert.equal(res.status, 200);
+  }
 });
