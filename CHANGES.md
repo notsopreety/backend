@@ -128,3 +128,18 @@ Files touched: `config/env.js`, `.env` (gitignored), `AGENTS.md`
 - Added `STATSFM_USER_ID=31rwpif76pzrubo24c2imywnyisu` and empty `STATSFM_TOKEN=` to the local `.env`.
 - `.env.example` already documents both keys.
 - `npm test` = 8/8.
+
+## 2026-11-02 - OpenCode - deploy fix + Vercel env
+Checkpoint: `cd5c364` (fix commit; this log entry documents env/config + prod verification)
+Files touched: `config/env.js`, `services/spotify.service.js`, `test/selfcheck.test.js`, `.env.example`
+
+### Fixed
+- Env: `STATSFM_USER_ID` is now optional at boot (Zod `.optional()`); missing value does not crash module load on serverless cold starts.
+- Guard: `SpotifyService.getItems` throws `ApiError(503, "Spotify profile is not configured (STATSFM_USER_ID missing)")` when unset; production error handler masks upstream details while returning a clear operational message.
+- Tests: `test/selfcheck.test.js` sets `process.env.STATSFM_USER_ID ||= "test-user"` before requiring the app so CI without `.env` stays self-contained.
+- Docs: `.env.example` clarifies `STATSFM_USER_ID` is required for `/api/spotify/*` and `STATSFM_TOKEN` optional.
+
+### Vercel
+- Added `STATSFM_USER_ID` (Config) to Vercel environments: Production, Preview, Development via `vercel env add`.
+- Redeployed production (`vercel --prod`) as `backend-5fszsllqg-notsopreetys-projects.vercel.app`, aliased to `https://api.samirbadaila.com.np` (Deployment Protection enabled; checked via `vercel curl`).
+- Verified: `GET /api/health` → 200 with cache stats; `GET /api/spotify/recent` → 200 normalized (49 streams). `GET /api/spotify/top/{tracks,artists,genres}` available (5m cache).
