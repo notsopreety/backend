@@ -9,7 +9,6 @@ const spotifyRoutes = require("./download/spotify.routes");
 const pinterestRoutes = require("./download/pinterest.routes");
 const instagramRoutes = require("./download/instagram.routes");
 const soundcloudRoutes = require("./download/soundcloud.routes");
-const imdbRoutes = require("./imdb.routes");
 const spotifyProfileRoutes = require("./spotify.routes");
 const healthRoutes = require("./health.routes");
 const patroRoutes = require("./patro.routes");
@@ -44,12 +43,6 @@ const routeDefinitions = [
     mountPath: "/download/soundcloud",
     routeModule: soundcloudRoutes,
     file: "download/soundcloud.routes.js",
-  },
-  {
-    name: "imdb",
-    mountPath: "/imdb",
-    routeModule: imdbRoutes,
-    file: "imdb.routes.js",
   },
   {
     name: "spotify",

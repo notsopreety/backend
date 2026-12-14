@@ -21,7 +21,6 @@ backend/
 │   │   └── spotify.controller.js # Spotify download controller
 │   ├── ai.controller.js       # AI chat controller (GET & POST) and models catalog
 │   ├── health.controller.js   # Health and system monitoring controller
-│   ├── imdb.controller.js     # IMDb title details controller
 │   ├── patro.controller.js    # Nepali calendar (Patro) controller
 │   └── spotify.controller.js  # Stats.fm Spotify profile controller
 ├── middlewares/
@@ -39,7 +38,6 @@ backend/
 │   ├── index.js               # Central routes registry
 │   ├── ai.routes.js           # AI chat and models endpoints (/api/ai)
 │   ├── health.routes.js       # Healthcheck routes (/api/health)
-│   ├── imdb.routes.js         # IMDb title details route (/api/imdb)
 │   ├── patro.routes.js        # Nepali calendar route (/api/patro)
 │   └── spotify.routes.js      # Stats.fm profile routes (/api/spotify)
 ├── schemas/
@@ -48,7 +46,6 @@ backend/
 │   │   ├── pinterest.schema.js # Pinterest URL schema
 │   │   ├── soundcloud.schema.js # SoundCloud URL schema
 │   │   └── spotify.schema.js  # Spotify URL schema
-│   ├── imdb.schema.js         # IMDb title ID validation schema
 │   └── ai.schema.js           # AI chat validation schemas
 ├── services/
 │   ├── download/
@@ -56,13 +53,6 @@ backend/
 │   │   ├── soundcloud.service.js # SoundLoadMate SoundCloud API client
 │   │   └── spotify.service.js # MusicFab Spotify API client & retry logic
 │   ├── ai.service.js          # DuckGPT / Workers AI service logic
-│   ├── imdb/             # IMDb GraphQL client, queries, mappers & service
-│   │   ├── client.js     # GraphQL client with retry
-│   │   ├── queries.js    # GraphQL query strings (title, search, genre, charts)
-│   │   ├── mappers.js    # Raw payload → normalized response mappers
-│   │   ├── genres.js     # IMDb genre list & normalization
-│   │   ├── service.js    # ImdbService (title, search, genre, charts)
-│   │   └── index.js      # Service entry point
 │   ├── patro.service.js       # Daily Nepali calendar scraping and parsing
 │   └── spotify.service.js     # Stats.fm recent streams + weekly top data
 ├── utils/
@@ -271,13 +261,4 @@ npm start
 - `POST /api/download/instagram` — Instagram Media Extractor JSON (Cached 5m)
 - `GET /api/download/soundcloud?url=...` — SoundCloud Track & MP3 Download Extractor (Cached 5m)
 - `POST /api/download/soundcloud` — SoundCloud Track Extractor JSON (Cached 5m)
-- `GET /api/imdb/title/:id` — Full IMDb title details by ID (e.g. `/api/imdb/title/tt1375666`, Cached 5m)
-- `GET /api/imdb/search?q=...&limit=10&after=<cursor>` — Search IMDb titles with cursor pagination (Cached 5m)
-- `GET /api/imdb/genres` — All supported IMDb genres
-- `GET /api/imdb/genre/:genre?type=movie|tvSeries&q=...&limit=10&after=<cursor>` — Genre-filtered title search (case-insensitive genre, e.g. `/api/imdb/genre/action`, Cached 5m)
-- `GET /api/imdb/top-10?type=all|movie|tv&limit=10&after=<cursor>` — Top 10 on IMDb this week (Cached 5m)
-- `GET /api/imdb/fan-favorites?limit=10&after=<cursor>` — Fan favorites (movie meter chart)
-- `GET /api/imdb/top-picks?limit=10&after=<cursor>` — Top picks (top-rated movies chart)
-- `GET /api/imdb/trending-people?limit=10&after=<cursor>` — Trending people (STARmeter)
-- `GET /api/imdb/upcoming?type=tv|movie&limit=10&after=<cursor>` — Current & upcoming TV shows / movies (Cached 5m)
 

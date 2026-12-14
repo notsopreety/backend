@@ -32,15 +32,6 @@ Shared memory between **Antigravity** and **Opencode**.
 | `GET, POST /api/download/pinterest` | Scraper | `routes/download/pinterest.routes.js`, `controllers/download/pinterest.controller.js`, `services/download/pinterest.service.js` | PinsDownload (`pinsdownload.org`) via Cheerio |
 | `GET, POST /api/download/instagram` | Scraper | `routes/download/instagram.routes.js`, `controllers/download/instagram.controller.js`, `services/download/instagram.service.js` | InstaVideoDL (`instavideodl.com/api/resolve`) JSON API |
 | `GET, POST /api/download/soundcloud` | Scraper | `routes/download/soundcloud.routes.js`, `controllers/download/soundcloud.controller.js`, `services/download/soundcloud.service.js` | SoundLoadMate (`soundloadmate.org/api/resolve/`) JSON API |
-| `GET /api/imdb/title/:id` | Metadata | `routes/imdb.routes.js`, `controllers/imdb.controller.js`, `services/imdb/` | IMDb GraphQL (`api.graphql.imdb.com`) |
-| `GET /api/imdb/search?q=...` | Metadata | `routes/imdb.routes.js`, `controllers/imdb.controller.js`, `services/imdb/` | IMDb GraphQL (`api.graphql.imdb.com`) |
-| `GET /api/imdb/genres` | Metadata | `routes/imdb.routes.js`, `controllers/imdb.controller.js`, `services/imdb/` | Static genre list |
-| `GET /api/imdb/genre/:genre` | Metadata | `routes/imdb.routes.js`, `controllers/imdb.controller.js`, `services/imdb/` | IMDb GraphQL `advancedTitleSearch` |
-| `GET /api/imdb/top-10` | Chart | `routes/imdb.routes.js`, `controllers/imdb.controller.js`, `services/imdb/` | IMDb GraphQL `topMeterTitles` |
-| `GET /api/imdb/fan-favorites` | Chart | `routes/imdb.routes.js`, `controllers/imdb.controller.js`, `services/imdb/` | IMDb GraphQL `topMeterTitles` (MOVIE) |
-| `GET /api/imdb/top-picks` | Chart | `routes/imdb.routes.js`, `controllers/imdb.controller.js`, `services/imdb/` | IMDb GraphQL `chartTitles` (TOP_RATED_MOVIES) |
-| `GET /api/imdb/trending-people` | Chart | `routes/imdb.routes.js`, `controllers/imdb.controller.js`, `services/imdb/` | IMDb GraphQL `topMeterNames` |
-| `GET /api/imdb/upcoming` | Chart | `routes/imdb.routes.js`, `controllers/imdb.controller.js`, `services/imdb/` | IMDb GraphQL `comingSoon` |
 | `GET /api/patro`, `/detailed` | Scraper | `routes/patro.routes.js`, `controllers/patro.controller.js`, `services/patro.service.js` | `nepalicalendar.rat32.com` via Cheerio |
 | `GET /api/spotify` | Discovery | `routes/spotify.routes.js` | Lists profile endpoints |
 | `GET /api/spotify/recent` | Profile | `routes/spotify.routes.js`, `controllers/spotify.controller.js`, `services/spotify.service.js` | Stats.fm (`api-v2.stats.fm`) |
@@ -133,12 +124,7 @@ Shared memory between **Antigravity** and **Opencode**.
 - Moved millisecond formatting to shared `utils/formatDuration.js` (also used by `services/spotify.service.js`).
 - Added schema/service/route tests; live verified the user's track (`cry on cue please`, 3:38, audio/mp4 200); `npm test` = 26/26.
 
-### 2026-12-14 - OpenCode - IMDb title details API
-- Reverse engineered IMDb's own web GraphQL endpoint (`https://api.graphql.imdb.com/`) in Chrome: the public site calls it with `x-imdb-client-name: imdb-web-next`, origin/referer, and locale headers. Direct HTML/Next.js data endpoints hit an AWS WAF challenge, so the API is the stable server-side path.
-- Added `GET /api/imdb/title/:id` (`tt\\d{7,10}` only) -> schema -> controller -> `services/imdb/`. One GraphQL query returns core metadata, ratings, genres, plot, poster/gallery/localized posters, cast (30 with characters), principal credits (director/writer/stars), companies, countries/languages, keywords, box office, awards summary, technical specs, similar titles, trivia/goofs/quotes/FAQs/soundtrack, AKAs, filming locations, and series episodes (first 100).
-- Added `GET /api/imdb/search?q=...&limit=10&after=<cursor>` -> search->title->entity mapping with cursor pagination (`mainSearch` type: TITLE).
-- Probe workers (`advancedTitleSearch` constraints, `topMeterTitles`, `chartTitles`, `topMeterNames`, `comingSoon`) mapped the remaining sections; `fanPicksTitles`/`titleRecommendations` need a real Amazon session header so fan-favorites/top-picks are documented meter/rated-chart stand-ins, and "Featured today" is editorial-only (skipped).
-- Added `GET /api/imdb/genres` (static 23-genre list) and `GET /api/imdb/genre/:genre` (case-insensitive genre, optional `type`/`q`, cursor pagination) via `advancedTitleSearch` constraints; plus chart routes `/top-10?type=all|movie|tv`, `/fan-favorites`, `/top-picks`, `/trending-people`, `/upcoming?type=tv|movie`.
-- Cached 5m, strict limiter, `withRetry`; GraphQL errors -> 502, missing title -> 404.
-- Live verified `tt1375666` (Inception), `tt0903747` (Breaking Bad, 62 episodes), and search `inception`/`one piece`; `npm test` = 36/36.
-- Legal note: IMDb's API response states public/commercial use of its data is not allowed; using this on a commercial movie site is the operator's risk. TMDB is the usual licensed alternative.
+
+### 2026-12-14 - OpenCode - Remove IMDb API
+- Removed the entire IMDb feature at operator request: `routes/imdb.routes.js`, `controllers/imdb.controller.js`, `schemas/imdb.schema.js`, `services/imdb/`, the `/imdb` mount in `routes/index.js`, and all IMDb tests/stubs in `test/selfcheck.test.js` + `test/routes.test.js`.
+- Docs cleaned (`README.md`, this file). `npm test` = 26/26 (pre-IMDb baseline).

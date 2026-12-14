@@ -293,3 +293,12 @@ Files touched: `services/imdb/{queries,mappers,service,genres}.js`, `schemas/imd
 - All chart/genre routes: 5m cache, strict limiter, cursor pagination where supported; invalid type filters -> 400.
 - Live verified: genres (23), genre action+dune (14 total), bogus genre (400), top-10 (Bad Day #1, +446), top-picks (Shawshank #1), trending people (Emma Corrin #1), upcoming TV (Rockford Files 2027-01-02).
 - `npm test` = 36/36.
+
+## 2026-12-14 - OpenCode - Remove IMDb API
+Checkpoint: pending
+Files touched: `routes/imdb.routes.js`, `controllers/imdb.controller.js`, `schemas/imdb.schema.js`, `services/imdb/` (deleted), `routes/index.js`, `test/selfcheck.test.js`, `test/routes.test.js`, `README.md`, `AGENTS.md`, `CHANGES.md`
+
+### Removed
+- Entire IMDb feature (title details, search, genre search, chart routes) at operator request.
+- Route mount removed from `routes/index.js`; all IMDb tests and stubs removed; docs cleaned.
+- `npm test` = 26/26 (pre-IMDb baseline).
