@@ -148,3 +148,4 @@ Shared memory between **Antigravity** and **Opencode**.
 - Response: `platform`, `originalUrl`, `type: video`, `title`, `description`/`caption`, `duration`, `thumbnail`, `downloadUrl` (HD first), `medias[]` (`type`, `quality` from fbcdn `tag`, `downloadUrl`, `thumbnail`).
 - Discovery lists the Facebook endpoint. Cache 5m, strict limiter.
 - Live verified share link `19Y4N7JM44` ("Iraq Lobster", 00:59, HD+SD fbcdn MP4s); `npm test` = 32/32.
+- Production note: endpoint 502'd on Vercel's Node 24 runtime even with correct code — Node 24's OpenSSL ClientHello (no MLKEM768 groups, different sigalgs/extension order) trips fdown's Cloudflare bot fight regardless of fetch/Agent pairing. Fix: `engines.node: 26.x` in `package.json` (prod now v26.15.0, matches local) + service uses npm undici `fetch`+`Agent({allowH2:true})` as a consistent pair. Verified live on `api.samirbadaila.com.np` (title/duration/HD+SD, media range-GET 206).

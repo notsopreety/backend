@@ -334,3 +334,8 @@ Files touched: `schemas/download/facebook.schema.js`, `services/download/faceboo
 - Endpoint path is hardcoded (`challenge.fdown.net/1b04fd1acf/`) with fallback to parsing fdown's cap script if the challenge call fails.
 - Fingerprint template is a captured clean-browser instrumentation result; re-capture if redeem starts rejecting with `instr_*` errors.
 - Live verified share link `19Y4N7JM44` ("Iraq Lobster", 00:59, HD+SD); `npm test` = 32/32.
+
+### Production fix (same day)
+- First prod deploy 502'd: Vercel ran Node 24, whose OpenSSL ClientHello lacks Chrome-like MLKEM768 groups/sigalgs and trips fdown's Cloudflare bot fight under every fetch/Agent combination tested (built-in fetch, npm fetch, explicit/global dispatchers with/without h2).
+- Fix: pin `"engines": {"node": "26.x"}` in `package.json` (prod = v26.15.0, same as verified local runtime) and switch the service to npm undici's own `fetch` + `Agent({ allowH2: true })` pair (looked up per call for test stubbing).
+- Verified on `https://api.samirbadaila.com.np/api/download/facebook` with the share link: success, HD 720p + SD 360p, media range-GET 206. `npm test` = 32/32.
