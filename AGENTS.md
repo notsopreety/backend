@@ -40,7 +40,7 @@ Shared memory between **Antigravity** and **Opencode**.
 - Baseline structure and dependencies verified.
 - Codebase is functional and modular.
 - OpenCode ran 3 parallel read-only audits and applied security/correctness fixes (see `CHANGES.md`).
-- `npm test` now runs 19 assert-based checks across `test/selfcheck.test.js` (units) and `test/routes.test.js` (all HTTP routes), all passing.
+- `npm test` now runs 20 assert-based checks across `test/selfcheck.test.js` (units) and `test/routes.test.js` (all HTTP routes), all passing.
 - Added `GET /api/spotify/recent` (Stats.fm, `STATSFM_USER_ID` required only for `/api/spotify/*`; missing = 503, not a boot failure. `STATSFM_TOKEN` optional).
 
 ## 5. Task Log
@@ -93,3 +93,9 @@ Shared memory between **Antigravity** and **Opencode**.
 - Patro upstream fetch now uses `withRetry` like the other scrapers.
 - Route tests disable cache and raise rate limits for isolation; service stubs prevent outbound calls.
 - `npm test` = 19/19. Commit `fc40e3e`.
+
+### 2026-12-14 - OpenCode - Spotify download absolute URL fix
+- MusicFab returns `download` as a relative path (`/api/spotify/audio/<id>`), so the API was returning a self-referencing URL that 404'd.
+- Spotify download service now resolves provider paths against `https://musicfab.io` and only allows HTTP(S); absolute URLs pass through.
+- Also switched the upstream call to the canonical trailing-slash endpoint (`/api/spotify/`), avoiding a 308 redirect.
+- Added a unit test for relative, absolute, and unsafe (`javascript:`) URLs. `npm test` = 20/20. Commit `403f199`.

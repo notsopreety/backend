@@ -176,3 +176,16 @@ Files touched: `test/routes.test.js` (new), `services/patro.service.js`, `AGENTS
 
 ### Verified
 - `npm test` = 19/19 (8 new route tests + 11 existing unit/contract tests).
+
+## 2026-12-14 - OpenCode - Spotify download absolute URL fix
+Checkpoint: `403f199`
+Files touched: `services/download/spotify.service.js`, `test/selfcheck.test.js`, `AGENTS.md`, `CHANGES.md`
+
+### Fixed
+- MusicFab returns `metadata.download` as a provider-relative path like `/api/spotify/audio/<id>`. The API echoed it verbatim, so clients requested `/api/spotify/audio/<id>` on this API and got 404.
+- `downloadUrl` is now resolved against `https://musicfab.io`; absolute HTTP(S) URLs pass through, unsafe schemes become `null`.
+- Upstream call switched to the canonical `/api/spotify/` endpoint to skip a 308 redirect.
+
+### Verified
+- Live call returns `https://musicfab.io/api/spotify/audio/<id>`; following it yields `200 audio/mpeg` (one upstream 308 to the trailing-slash path).
+- `npm test` = 20/20 (added relative/absolute/unsafe URL assertions).
