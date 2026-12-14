@@ -19,6 +19,7 @@ backend/
 │   │   ├── pinterest.controller.js # Pinterest download controller
 │   │   ├── soundcloud.controller.js # SoundCloud download controller
 │   │   ├── tiktok.controller.js # TikTok download controller
+│   │   ├── facebook.controller.js # Facebook download controller
 │   │   └── spotify.controller.js # Spotify download controller
 │   ├── ai.controller.js       # AI chat controller (GET & POST) and models catalog
 │   ├── health.controller.js   # Health and system monitoring controller
@@ -36,6 +37,7 @@ backend/
 │   │   ├── pinterest.routes.js # Mounts at /api/download/pinterest
 │   │   ├── soundcloud.routes.js # Mounts at /api/download/soundcloud
 │   │   ├── tiktok.routes.js # Mounts at /api/download/tiktok
+│   │   ├── facebook.routes.js # Mounts at /api/download/facebook
 │   │   └── spotify.routes.js  # Mounts at /api/download/spotify
 │   ├── index.js               # Central routes registry
 │   ├── ai.routes.js           # AI chat and models endpoints (/api/ai)
@@ -48,6 +50,7 @@ backend/
 │   │   ├── pinterest.schema.js # Pinterest URL schema
 │   │   ├── soundcloud.schema.js # SoundCloud URL schema
 │   │   ├── tiktok.schema.js # TikTok URL schema
+│   │   ├── facebook.schema.js # Facebook URL schema
 │   │   └── spotify.schema.js  # Spotify URL schema
 │   └── ai.schema.js           # AI chat validation schemas
 ├── services/
@@ -55,6 +58,7 @@ backend/
 │   │   ├── pinterest.service.js # PinsDownload scraper & media parser
 │   │   ├── soundcloud.service.js # SoundLoadMate SoundCloud API client
 │   │   ├── tiktok.service.js # ssstik.io TikTok resolve client & card parser
+│   │   ├── facebook.service.js # fdown.net Facebook resolve client (Cap solver) & panel parser
 │   │   └── spotify.service.js # MusicFab Spotify API client & retry logic
 │   ├── ai.service.js          # DuckGPT / Workers AI service logic
 │   ├── patro.service.js       # Daily Nepali calendar scraping and parsing
@@ -267,4 +271,6 @@ npm start
 - `POST /api/download/soundcloud` — SoundCloud Track Extractor JSON (Cached 5m)
 - `GET /api/download/tiktok?url=...` — TikTok Video/Photo Downloader without Watermark (Cached 5m)
 - `POST /api/download/tiktok` — TikTok Downloader JSON (Cached 5m)
+- `GET /api/download/facebook?url=...` — Facebook Video/Reel Downloader (Cached 5m)
+- `POST /api/download/facebook` — Facebook Video Downloader JSON (Cached 5m)
 

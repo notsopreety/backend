@@ -320,3 +320,17 @@ Files touched: `schemas/download/tiktok.schema.js`, `services/download/tiktok.se
 - HD button (`data-directurl`) needs a JS POST flow returning an interstitial — skipped; the plain no-watermark link is returned instead.
 - Live verified video `7715698835703745799` and photo post `7717309680585805078` (3 slides); media URLs returned 200.
 - `npm test` = 29/29.
+
+## 2026-12-14 - OpenCode - Facebook downloader (fdown.net + Cap solver)
+Files touched: `schemas/download/facebook.schema.js`, `services/download/facebook.service.js`, `controllers/download/facebook.controller.js`, `routes/download/facebook.routes.js` (all new), `routes/index.js`, `test/selfcheck.test.js`, `test/routes.test.js`, `README.md`, `AGENTS.md`, `CHANGES.md`
+
+### Added
+- `GET|POST /api/download/facebook` (+ `/download` aliases) backed by fdown.net: solves fdown's Cap gate in Node (`challenge?wasm=0` → 80× sha256-pow + instrumentation blob; seed segment executed in a `vm` fake-DOM, `state` recomputed from per-blob constants over a captured clean-browser fingerprint with `wa: 0`), redeems for `cap-token`, POSTs `URLz` + token to `/download.php`, parses the result panel (`#sdlink`/`#hdlink`) with Cheerio.
+- Response: `type: video`, `title`, `description`/`caption`, `duration`, `thumbnail`, `downloadUrl` (HD first), `medias[]` with quality from the fbcdn `tag` param (`720p`/`360p`).
+- Schema allowlists `facebook.com` subdomains + `fb.watch`; rejects lookalikes and non-HTTP(S). Discovery lists `/api/download/facebook`; cache 5m; strict limiter; exhausted Cap/CF failures → 502.
+
+### Notes
+- All fdown calls use global fetch with an explicit `new Agent({ allowH2: true })` dispatcher: cheerio's npm undici default Agent doesn't offer `h2` in ALPN and Cloudflare bot-fight 403s a Chrome UA without it (verified by ClientHello capture). Axios also always 403s here.
+- Endpoint path is hardcoded (`challenge.fdown.net/1b04fd1acf/`) with fallback to parsing fdown's cap script if the challenge call fails.
+- Fingerprint template is a captured clean-browser instrumentation result; re-capture if redeem starts rejecting with `instr_*` errors.
+- Live verified share link `19Y4N7JM44` ("Iraq Lobster", 00:59, HD+SD); `npm test` = 32/32.

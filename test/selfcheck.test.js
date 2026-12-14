@@ -14,6 +14,7 @@ const { pinterestDownloadSchema } = require("../schemas/download/pinterest.schem
 const { instagramDownloadSchema } = require("../schemas/download/instagram.schema");
 const { soundcloudDownloadSchema } = require("../schemas/download/soundcloud.schema");
 const { tiktokDownloadSchema } = require("../schemas/download/tiktok.schema");
+const { facebookDownloadSchema } = require("../schemas/download/facebook.schema");
 const { aiChatQuerySchema, aiChatBodySchema } = require("../schemas/ai.schema");
 
 test("download schemas allow only real provider hosts", () => {
@@ -102,6 +103,126 @@ test("TikTok download schema allows only TikTok hosts", () => {
     "ftp://tiktok.com/video/1",
   ]) {
     assert.equal(tiktokDownloadSchema.safeParse({ url }).success, false, url);
+  }
+});
+
+test("Facebook download schema allows only Facebook hosts", () => {
+  for (const url of [
+    "https://www.facebook.com/share/r/19Y4N7JM44/",
+    "https://www.facebook.com/watch/?v=123",
+    "https://m.facebook.com/post/1",
+    "https://web.facebook.com/x",
+    "https://fb.watch/abc/",
+    "http://facebook.com/x",
+  ]) {
+    assert.equal(facebookDownloadSchema.safeParse({ url }).success, true, url);
+  }
+  for (const url of [
+    "https://facebook.com.evil.com/x",
+    "https://evilfacebook.com/x",
+    "https://fb.watch.evil.com/x",
+    "https://notfacebook.com/x",
+    "ftp://facebook.com/x",
+  ]) {
+    assert.equal(facebookDownloadSchema.safeParse({ url }).success, false, url);
+  }
+});
+
+test("Facebook download solves the Cap gate and normalizes the result panel", async () => {
+  const zlib = require("zlib");
+  const facebookService = require("../services/download/facebook.service");
+
+  // Minimal blob shaped like fdown's real instrumentation challenge: a seed
+  // segment the service executes in its fake DOM, then state formulas it
+  // only regex-parses.
+  const blobJs = [
+    "var s1=11;var s2=22;var s3=33;var s4=44;",
+    "s1=s1^(navigator.userAgent?7:9);",
+    "function mk(a,b){var d=document.createElement('div');d.style.display='none';document.body.appendChild(d);",
+    "function A(p,v){for(var i=0;i<8;i++){var c=document.createElement('div');p.appendChild(c);c.textContent=v;if((v&1)==0)p=c;v=v>>1;}return p;}",
+    "function B(n,r,s){if(!n||n==r)return s%256;while(n.children.length>0)n.removeChild(n.lastElementChild);return B(n.parentNode,r,s+parseInt(n.textContent));}",
+    "var s=B(A(A(A(d,a),b),0),d,0);d.parentNode.removeChild(d);return s;}",
+    "s2=mk(s1,s2);",
+    'var sobj={};sobj["k1"]=s1;sobj["k2"]=s2;sobj["k3"]=s3;sobj["k4"]=s4;',
+    'var dv="x",h1=HH(dv,(424242^HH(sobj["k1"]+","+sobj["k2"]+","+sobj["k3"]+","+sobj["k4"],777))>>>0),',
+    'h2=HH(dv,(-999^HH(sobj["k1"]+","+sobj["k2"]+","+sobj["k3"]+","+sobj["k4"],888))>>>0),st={};',
+    'st["k1"]=((sobj["k1"]^11111^h1)&0x7FFFFFFF)%900000+100000;',
+    'st["k2"]=((sobj["k2"]^22222)&0x7FFFFFFF)%900000+100000;',
+    'st["k3"]=((sobj["k3"]^33333^h2)&0x7FFFFFFF)%900000+100000;',
+    'st["k4"]=((sobj["k4"]^44444)&0x7FFFFFFF)%900000+100000;',
+    'function fin(){return {i:"0123456789abcdef0123456789abcdef",state:st,d:dv};}',
+  ].join("");
+  const blob = zlib.deflateRawSync(blobJs).toString("base64");
+
+  const challenge = {
+    token: "challenge-token",
+    format: 2,
+    challenges: [
+      { protocol: "sha256-pow", payload: { salt: "aa11", target: "00" } },
+      { protocol: "sha256-pow", payload: { salt: "bb22", target: "00" } },
+      { protocol: "instrumentation", payload: { blob } },
+    ],
+  };
+  const resultHtml = `
+    <div class="lib-header">Iraq Lobster<span class="lib-header-seperator">|</span></div>
+    <div class="lib-desc">Description: This what happens when you accept vs refuse #gta6</div>
+    <div class="lib-desc">Duration: 00:59</div>
+    <img class="lib-img-show" data-src="https://scontent.example/thumb.jpg">
+    <a id="hdlink" href="https://video.example/hd.mp4?tag=x_720p">HD</a>
+    <a id="sdlink" href="https://video.example/sd.mp4?tag=x_360p">SD</a>`;
+
+  const originalFetch = globalThis.fetch;
+  let redeemedBody = null;
+  let submittedBody = null;
+  globalThis.fetch = async (url, opts = {}) => {
+    const u = String(url);
+    if (u.includes("challenge?wasm=0")) {
+      return { status: 200, url: u, text: async () => JSON.stringify(challenge) };
+    }
+    if (u.includes("redeem")) {
+      redeemedBody = JSON.parse(opts.body);
+      return { status: 200, url: u, text: async () => JSON.stringify({ token: "cap-token-123" }) };
+    }
+    if (u.includes("download.php")) {
+      submittedBody = String(opts.body);
+      return { status: 200, url: u, text: async () => resultHtml };
+    }
+    throw new Error("unexpected fetch: " + u);
+  };
+
+  try {
+    const data = await facebookService.fetchMedia("https://www.facebook.com/share/r/19Y4N7JM44/");
+    assert.equal(data.platform, "facebook");
+    assert.equal(data.title, "Iraq Lobster");
+    assert.equal(data.description, "This what happens when you accept vs refuse #gta6");
+    assert.equal(data.duration, "00:59");
+    assert.equal(data.thumbnail, "https://scontent.example/thumb.jpg");
+    assert.equal(data.downloadUrl, "https://video.example/hd.mp4?tag=x_720p");
+    assert.deepEqual(data.medias.map((m) => m.quality), ["720p", "360p"]);
+
+    assert.equal(redeemedBody.solutions.length, 3);
+    const instr = redeemedBody.solutions.find((s) => s.instr).instr;
+    assert.equal(instr.i, "0123456789abcdef0123456789abcdef");
+    assert.deepEqual(Object.keys(instr.state).sort(), ["k1", "k2", "k3", "k4"]);
+    assert.equal(JSON.parse(instr.d).wa, 0);
+    assert.ok(submittedBody.includes("cap-token=cap-token-123"));
+
+    globalThis.fetch = async (url, opts = {}) => {
+      const u = String(url);
+      if (u.includes("challenge?wasm=0")) {
+        return { status: 200, url: u, text: async () => JSON.stringify(challenge) };
+      }
+      if (u.includes("redeem")) {
+        return { status: 200, url: u, text: async () => JSON.stringify({ token: "cap-token-123" }) };
+      }
+      return { status: 200, url: u, text: async () => "<div>no media here</div>" };
+    };
+    await assert.rejects(
+      facebookService.fetchMedia("https://www.facebook.com/share/r/19Y4N7JM44/"),
+      /No media could be extracted/
+    );
+  } finally {
+    globalThis.fetch = originalFetch;
   }
 });
 

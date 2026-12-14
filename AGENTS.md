@@ -33,6 +33,7 @@ Shared memory between **Antigravity** and **Opencode**.
 | `GET, POST /api/download/instagram` | Scraper | `routes/download/instagram.routes.js`, `controllers/download/instagram.controller.js`, `services/download/instagram.service.js` | InstaVideoDL (`instavideodl.com/api/resolve`) JSON API |
 | `GET, POST /api/download/soundcloud` | Scraper | `routes/download/soundcloud.routes.js`, `controllers/download/soundcloud.controller.js`, `services/download/soundcloud.service.js` | SoundLoadMate (`soundloadmate.org/api/resolve/`) JSON API |
 | `GET, POST /api/download/tiktok` | Scraper | `routes/download/tiktok.routes.js`, `controllers/download/tiktok.controller.js`, `services/download/tiktok.service.js` | ssstik.io (`POST /abc?url=dl`, HTML card) |
+| `GET, POST /api/download/facebook` | Scraper | `routes/download/facebook.routes.js`, `controllers/download/facebook.controller.js`, `services/download/facebook.service.js` | fdown.net (`POST /download.php`, Cap-gated HTML panel) |
 | `GET /api/patro`, `/detailed` | Scraper | `routes/patro.routes.js`, `controllers/patro.controller.js`, `services/patro.service.js` | `nepalicalendar.rat32.com` via Cheerio |
 | `GET /api/spotify` | Discovery | `routes/spotify.routes.js` | Lists profile endpoints |
 | `GET /api/spotify/recent` | Profile | `routes/spotify.routes.js`, `controllers/spotify.controller.js`, `services/spotify.service.js` | Stats.fm (`api-v2.stats.fm`) |
@@ -138,3 +139,12 @@ Shared memory between **Antigravity** and **Opencode**.
 - Response: `platform`, `originalUrl`, `id`, `type` (video|photo), `title`/`caption`, `author{username,avatar}`, `thumbnail`, `duration`, `downloadUrl` (no-watermark / first slide), `mp3Url`, `previewUrl`, `stats`, `medias[]`.
 - Discovery lists the TikTok endpoint. Cache 5m, strict limiter.
 - Live verified video `7715698835703745799` (@Only_editz1, 00:21, no-watermark + MP3 200) and photo post `7717309680585805078` (3 slides); `npm test` = 29/29.
+
+### 2026-12-14 - OpenCode - Facebook downloader
+- Reverse engineered `fdown.net`: form POSTs `URLz` + `cap-token` to `POST /download.php`; the token comes from fdown's Cap instance (`challenge.fdown.net/1b04fd1acf/`): `challenge?wasm=0` returns 80× `sha256-pow` + 1× `instrumentation` (base64 raw-deflate JS blob), `redeem` exchanges solutions for the token.
+- Solver (Node, no browser): PoW = find nonce with `SHA256(salt+nonce)` matching target bits; instrumentation `state` recomputed per challenge by executing the blob's seed segment in a `vm` fake-DOM and applying its hash/XOR constants over a captured clean-browser fingerprint (`wa: 0` for the `?wasm=0` variant — `wa: 1`/missing fails redeem with `instr_wasm_available`).
+- Cloudflare trap found by wire capture: cheerio requires npm undici, whose default Agent lacks `h2` in ALPN; fdown's CF bot fight 403s a Chrome UA without h2. Fix: pass an explicit `new Agent({ allowH2: true })` dispatcher on every fdown fetch (also why axios never works here).
+- Added schema (facebook.com subdomains + `fb.watch`, HTTP(S) only), service (Cap solve + Cheerio ``#sdlink`/`#hdlink` panel parser, `withRetry` 2×3s, exhausted failures → 502), controller, GET/POST + `/download` aliases at `/api/download/facebook`.
+- Response: `platform`, `originalUrl`, `type: video`, `title`, `description`/`caption`, `duration`, `thumbnail`, `downloadUrl` (HD first), `medias[]` (`type`, `quality` from fbcdn `tag`, `downloadUrl`, `thumbnail`).
+- Discovery lists the Facebook endpoint. Cache 5m, strict limiter.
+- Live verified share link `19Y4N7JM44` ("Iraq Lobster", 00:59, HD+SD fbcdn MP4s); `npm test` = 32/32.
