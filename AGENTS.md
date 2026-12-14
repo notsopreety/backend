@@ -24,6 +24,7 @@ Shared memory between **Antigravity** and **Opencode**.
 |---|---|---|---|
 | `GET /` | Web / Discovery | `index.js`, `public/index.html` | Static / Local Gateway Info |
 | `GET /api` | Discovery | `routes/index.js` | Returns route registry |
+| `GET /api/download` | Discovery | `routes/index.js` | Lists download provider endpoints |
 | `GET /api/health` | Healthcheck | `routes/health.routes.js`, `controllers/health.controller.js` | Local system, memory & cache stats |
 | `GET, POST /api/ai/chat` | AI Chat | `routes/ai.routes.js`, `controllers/ai.controller.js`, `services/ai.service.js` | Cloudflare Workers AI / DuckGPT fallback |
 | `GET /api/ai/models` | Catalog | `routes/ai.routes.js`, `controllers/ai.controller.js`, `services/ai.service.js` | Static catalog of 9 supported models |
@@ -80,3 +81,8 @@ Shared memory between **Antigravity** and **Opencode**.
 - Made `STATSFM_USER_ID` optional at boot; Spotify service now throws a clear 503 when unset, so other routes stay up.
 - Added a test-time default user id so CI without `.env` still runs; `.env.example` notes scope.
 - Redeployed prod and verified `/api/health` and `/api/spotify/recent` (200, 49 streams). Commit `cd5c364`; docs `f2b0b84`.
+
+### 2026-12-14 - OpenCode - /api/download discovery
+- Added `GET /api/download` so the mount root no longer returns 404; it lists `/api/download/spotify` and `/api/download/pinterest`.
+- Added a route assertion to the HTTP contract test; `npm test` = 11/11.
+- Commit `3cc3552`.

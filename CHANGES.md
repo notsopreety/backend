@@ -143,3 +143,15 @@ Files touched: `config/env.js`, `services/spotify.service.js`, `test/selfcheck.t
 - Added `STATSFM_USER_ID` (Config) to Vercel environments: Production, Preview, Development via `vercel env add`.
 - Redeployed production (`vercel --prod`) as `backend-5fszsllqg-notsopreetys-projects.vercel.app`, aliased to `https://api.samirbadaila.com.np` (Deployment Protection enabled; checked via `vercel curl`).
 - Verified: `GET /api/health` → 200 with cache stats; `GET /api/spotify/recent` → 200 normalized (49 streams). `GET /api/spotify/top/tracks|artists|genres` → 200 (50/5/8 items) via `vercel curl`.
+
+## 2026-12-14 - OpenCode - /api/download discovery
+Checkpoint: `3cc3552`
+Files touched: `routes/index.js`, `test/selfcheck.test.js`, `AGENTS.md`, `CHANGES.md`
+
+### Added
+- `GET /api/download` returns the available download provider endpoints instead of `404 Route not found`.
+- Response: `{ endpoints: ["/api/download/spotify", "/api/download/pinterest"] }` (uses `API_PREFIX`).
+- HTTP contract test asserts the index returns 200 and includes the Spotify download endpoint.
+
+### Verified
+- `npm test` = 11/11.
