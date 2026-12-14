@@ -14,7 +14,7 @@ const { pinterestDownloadSchema } = require("../schemas/download/pinterest.schem
 const { instagramDownloadSchema } = require("../schemas/download/instagram.schema");
 const { soundcloudDownloadSchema } = require("../schemas/download/soundcloud.schema");
 const { imdbTitleParamsSchema } = require("../schemas/imdb.schema");
-const imdbService = require("../services/imdb.service");
+const imdbService = require("../services/imdb");
 const { aiChatQuerySchema, aiChatBodySchema } = require("../schemas/ai.schema");
 
 test("download schemas allow only real provider hosts", () => {

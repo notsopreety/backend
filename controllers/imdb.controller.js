@@ -1,4 +1,4 @@
-const imdbService = require("../services/imdb.service");
+const imdbService = require("../services/imdb");
 const ApiResponse = require("../utils/apiResponse");
 const asyncHandler = require("../utils/asyncHandler");
 

@@ -1,98 +1,6 @@
-const httpClient = require("../utils/httpClient");
-const ApiError = require("../utils/apiError");
-const withRetry = require("../utils/retry");
-
-const IMDB_GRAPHQL_URL = "https://api.graphql.imdb.com/";
-
-const IMDB_HEADERS = {
-  "content-type": "application/json",
-  origin: "https://www.imdb.com",
-  referer: "https://www.imdb.com/",
-  "x-imdb-client-name": "imdb-web-next",
-  "x-imdb-user-country": "US",
-  "x-imdb-user-language": "en-US",
-};
-
-// Kept in one query so a title is fetched in a single upstream round trip.
-const TITLE_QUERY = `
-  query ImdbTitle($id: ID!) {
-    title(id: $id) {
-      id
-      titleText { text }
-      originalTitleText { text }
-      titleType { id text isSeries isEpisode canHaveEpisodes }
-      isAdult
-      releaseYear { year endYear }
-      releaseDate { year month day country { id text } }
-      runtime { seconds displayableProperty { value { plainText } } }
-      certificate { rating }
-      ratingsSummary { aggregateRating voteCount topRanking { rank } }
-      meterRanking { currentRank rankChange { changeDirection difference } }
-      genres { genres { id text } }
-      plot { plotText { plainText } }
-      primaryImage { id url width height caption { plainText } }
-      images(first: 24) { total edges { node { id url width height caption { plainText } } } }
-      primaryImages(first: 24) { total edges { node { id image { url width height } } } }
-      countriesOfOrigin { countries { id text } }
-      spokenLanguages { spokenLanguages { id text } }
-      keywords(first: 50) { total edges { node { text } } }
-      credits(first: 30) { total edges { node {
-        name { id nameText { text } primaryImage { url } }
-        category { id text }
-        ... on Cast { characters { name } }
-      } } }
-      principalCreditsV2 { grouping { text groupingId } totalCredits credits { name { id nameText { text } } } }
-      companyCredits(first: 30) { total edges { node { company { id companyText { text } } category { id text } } } }
-      technicalSpecifications {
-        aspectRatios { items { aspectRatio } }
-        colorations { items { text } }
-        soundMixes { items { text } }
-      }
-      productionBudget { budget { amount currency } }
-      domesticGross: lifetimeGross(boxOfficeArea: DOMESTIC) { total { amount currency } }
-      worldwideGross: lifetimeGross(boxOfficeArea: WORLDWIDE) { total { amount currency } }
-      openingWeekendGross(boxOfficeArea: DOMESTIC) { gross { total { amount currency } } weekendEndDate }
-      prestigiousAwardSummary { award { text } wins nominations }
-      moreLikeThisTitles(first: 12) { edges { node {
-        id titleText { text } originalTitleText { text } titleType { id text }
-        releaseYear { year } ratingsSummary { aggregateRating voteCount }
-        primaryImage { url } titleGenres { genres { genre { text } } }
-      } } }
-      trivia(first: 10) { total edges { node { text { plainText } } } }
-      goofs(first: 10) { total edges { node { text { plainText } category { text } } } }
-      quotes(first: 10) { total edges { node { lines { text } } } }
-      faqs(first: 10) { total edges { node { question { plainText } answer { plainText } } } }
-      soundtrack(first: 10) { total edges { node { text comments { plainText } } } }
-      akas(first: 20) { total edges { node { text } } }
-      filmingLocations(first: 20) { total edges { node { text } } }
-      episodes {
-        displayableSeasons(first: 20) { total edges { node { season } } }
-        seasons { number }
-        episodes(first: 100) { total edges { node {
-          id titleText { text } releaseYear { year } ratingsSummary { aggregateRating voteCount }
-          series { displayableEpisodeNumber { displayableSeason { season } episodeNumber { episodeNumber } } }
-        } } }
-        isOngoing
-        years { year }
-      }
-    }
-  }
-`;
-
-// IMDb's own search page uses mainSearch with type: TITLE (titles only, all title types).
-const SEARCH_QUERY = `
-  query ImdbSearch($query: String!, $first: Int!, $after: String) {
-    mainSearch(first: $first, after: $after, options: { searchTerm: $query, type: TITLE }) {
-      edges { node { entity { ... on Title {
-        id titleText { text } originalTitleText { text } titleType { id text }
-        releaseYear { year } ratingsSummary { aggregateRating voteCount }
-        primaryImage { url } titleGenres { genres { genre { text } } }
-        plot { plotText { plainText } }
-      } } } }
-      pageInfo { hasNextPage endCursor }
-    }
-  }
-`;
+/* Response mappers for IMDb GraphQL payloads.
+ * Each mapper converts a raw IMDb GraphQL node into a clean, API-ready shape.
+ */
 
 const plainText = (value) => value?.plainText ?? value?.text ?? null;
 
@@ -212,6 +120,12 @@ const mapEpisodes = (episodes) => {
   };
 };
 
+/**
+ * Full title mapper.
+ * Converts a raw IMDb title GraphQL node into the normalized API response shape.
+ * @param {Object} title - Raw title node from GraphQL
+ * @returns {Object}
+ */
 const mapTitle = (title) => ({
   source: "imdb",
   id: title.id,
@@ -351,70 +265,20 @@ const mapTitle = (title) => ({
   episodes: mapEpisodes(title.episodes),
 });
 
-/**
- * IMDb Title Service
- * Uses IMDb's public GraphQL endpoint (the same one imdb.com calls) to fetch a full title payload.
- */
-class ImdbService {
-  /**
-   * Single upstream round trip with retry and GraphQL error handling.
-   * @param {string} query
-   * @param {Object} variables
-   * @returns {Promise<Object>}
-   */
-  async execute(query, variables) {
-    const response = await withRetry(
-      () =>
-        httpClient.post(
-          IMDB_GRAPHQL_URL,
-          { query, variables },
-          { headers: IMDB_HEADERS, timeout: 20000 }
-        ),
-      "IMDb"
-    );
-
-    const payload = response.data || {};
-
-    if (Array.isArray(payload.errors) && payload.errors.length > 0) {
-      throw ApiError.badGateway("IMDb could not return this result.");
-    }
-
-    return payload.data || {};
-  }
-
-  /**
-   * @param {string} id - IMDb title ID (tt...)
-   * @returns {Promise<Object>}
-   */
-  async getTitle(id) {
-    const data = await this.execute(TITLE_QUERY, { id });
-
-    if (!data.title) {
-      throw ApiError.notFound(`IMDb title '${id}' was not found`);
-    }
-
-    return mapTitle(data.title);
-  }
-
-  /**
-   * @param {Object} params
-   * @param {string} params.q - Search term
-   * @param {number} params.limit - Page size
-   * @param {string} [params.after] - Cursor from a previous response
-   * @returns {Promise<Object>}
-   */
-  async search({ q, limit, after }) {
-    const data = await this.execute(SEARCH_QUERY, { query: q, first: limit, after });
-    const search = data.mainSearch || {};
-
-    return {
-      query: q,
-      count: list(search).length,
-      hasNextPage: Boolean(search.pageInfo?.hasNextPage),
-      nextCursor: search.pageInfo?.endCursor ?? null,
-      results: list(search).map((edge) => mapSearchResult(edge.entity)),
-    };
-  }
-}
-
-module.exports = new ImdbService();
+module.exports = {
+  plainText,
+  list,
+  total,
+  toNumber,
+  mapImage,
+  mapMoney,
+  mapReleaseDate,
+  mapCredit,
+  mapPrincipalCredit,
+  mapCompany,
+  mapTitleSummary,
+  mapSearchResult,
+  mapEpisode,
+  mapEpisodes,
+  mapTitle,
+};

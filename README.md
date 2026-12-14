@@ -56,7 +56,12 @@ backend/
 │   │   ├── soundcloud.service.js # SoundLoadMate SoundCloud API client
 │   │   └── spotify.service.js # MusicFab Spotify API client & retry logic
 │   ├── ai.service.js          # DuckGPT / Workers AI service logic
-│   ├── imdb.service.js        # IMDb GraphQL title-details client & mapper
+│   ├── imdb/             # IMDb GraphQL client, queries, mappers & service
+│   │   ├── client.js     # GraphQL client with retry
+│   │   ├── queries.js    # GraphQL query strings (title & search)
+│   │   ├── mappers.js    # Raw payload → normalized response mappers
+│   │   ├── service.js    # ImdbService (getTitle & search)
+│   │   └── index.js      # Service entry point
 │   ├── patro.service.js       # Daily Nepali calendar scraping and parsing
 │   └── spotify.service.js     # Stats.fm recent streams + weekly top data
 ├── utils/

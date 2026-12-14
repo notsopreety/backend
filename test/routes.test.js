@@ -16,7 +16,7 @@ const spotifyDownloadService = require("../services/download/spotify.service");
 const pinterestService = require("../services/download/pinterest.service");
 const instagramService = require("../services/download/instagram.service");
 const soundcloudService = require("../services/download/soundcloud.service");
-const imdbService = require("../services/imdb.service");
+const imdbService = require("../services/imdb");
 const patroService = require("../services/patro.service");
 const spotifyProfileService = require("../services/spotify.service");
 
