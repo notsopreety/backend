@@ -7,6 +7,7 @@ const ApiResponse = require("../utils/apiResponse");
 const aiRoutes = require("./ai.routes");
 const spotifyRoutes = require("./download/spotify.routes");
 const pinterestRoutes = require("./download/pinterest.routes");
+const instagramRoutes = require("./download/instagram.routes");
 const spotifyProfileRoutes = require("./spotify.routes");
 const healthRoutes = require("./health.routes");
 const patroRoutes = require("./patro.routes");
@@ -29,6 +30,12 @@ const routeDefinitions = [
     mountPath: "/download/pinterest",
     routeModule: pinterestRoutes,
     file: "download/pinterest.routes.js",
+  },
+  {
+    name: "download/instagram",
+    mountPath: "/download/instagram",
+    routeModule: instagramRoutes,
+    file: "download/instagram.routes.js",
   },
   {
     name: "spotify",
@@ -82,6 +89,7 @@ router.get("/download", (req, res) => {
       endpoints: [
         `${env.API_PREFIX}/download/spotify`,
         `${env.API_PREFIX}/download/pinterest`,
+        `${env.API_PREFIX}/download/instagram`,
       ],
     },
   });

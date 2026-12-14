@@ -11,6 +11,7 @@ const cache = require("../middlewares/cache");
 const memoryCache = require("../utils/cache");
 const { spotifyDownloadSchema } = require("../schemas/download/spotify.schema");
 const { pinterestDownloadSchema } = require("../schemas/download/pinterest.schema");
+const { instagramDownloadSchema } = require("../schemas/download/instagram.schema");
 const { aiChatQuerySchema, aiChatBodySchema } = require("../schemas/ai.schema");
 
 test("download schemas allow only real provider hosts", () => {
@@ -40,6 +41,84 @@ test("download schemas allow only real provider hosts", () => {
     "ftp://pinterest.com/pin/1",
   ]) {
     assert.equal(pinterestDownloadSchema.safeParse({ url }).success, false, url);
+  }
+});
+
+test("Instagram download schema allows only Instagram hosts", () => {
+  for (const url of [
+    "https://www.instagram.com/reel/DgLq1WmtcAO/",
+    "https://instagram.com/p/Dg4Yz4CEuXT/?utm_source=ig_web_copy_link",
+    "https://instagr.am/p/x/",
+    "http://m.instagram.com/p/x/",
+  ]) {
+    assert.equal(instagramDownloadSchema.safeParse({ url }).success, true, url);
+  }
+  for (const url of [
+    "https://instagram.com.evil.com/p/x/",
+    "https://instagram.evil.com/p/x/",
+    "https://notinstagram.com/p/x/",
+    "ftp://instagram.com/p/x/",
+  ]) {
+    assert.equal(instagramDownloadSchema.safeParse({ url }).success, false, url);
+  }
+});
+
+test("Instagram download normalizes provider media", async () => {
+  const httpClient = require("../utils/httpClient");
+  const instagramService = require("../services/download/instagram.service");
+  const originalGet = httpClient.get;
+  let data;
+
+  httpClient.get = async () => ({
+    data: {
+      type: "carousel",
+      shortcode: "X",
+      caption: "cap",
+      author: { username: "u", name: "n", avatar: "https://cdn/a.jpg" },
+      items: [
+        {
+          kind: "image",
+          width: 10,
+          height: 20,
+          filename: "a.jpg",
+          previewUrl: "https://cdn/p.jpg",
+          downloadUrl: "https://cdn/d.jpg",
+        },
+        {
+          kind: "video",
+          width: 10,
+          height: 20,
+          duration: 12.3,
+          audioAvailable: true,
+          filename: "b.mp4",
+          previewUrl: "https://cdn/p2.jpg",
+          downloadUrl: "javascript:alert(1)",
+          coverUrl: "https://cdn/c.jpg",
+        },
+      ],
+    },
+  });
+
+  try {
+    data = await instagramService.fetchMedia("https://www.instagram.com/p/X/");
+    assert.equal(data.platform, "instagram");
+    assert.equal(data.type, "image");
+    assert.equal(data.postType, "carousel");
+    assert.equal(data.author.username, "u");
+    assert.equal(data.medias.length, 2);
+    assert.equal(data.medias[1].type, "video");
+    assert.equal(data.medias[1].duration, 12.3);
+    assert.equal(data.medias[1].downloadUrl, null);
+    assert.equal(data.medias[1].coverUrl, "https://cdn/c.jpg");
+    assert.equal(data.downloadUrl, "https://cdn/d.jpg");
+
+    httpClient.get = async () => ({ data: { items: [] } });
+    await assert.rejects(
+      instagramService.fetchMedia("https://www.instagram.com/p/X/"),
+      /No media could be extracted/
+    );
+  } finally {
+    httpClient.get = originalGet;
   }
 });
 

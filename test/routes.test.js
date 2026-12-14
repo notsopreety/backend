@@ -14,11 +14,13 @@ const ApiError = require("../utils/apiError");
 const aiService = require("../services/ai.service");
 const spotifyDownloadService = require("../services/download/spotify.service");
 const pinterestService = require("../services/download/pinterest.service");
+const instagramService = require("../services/download/instagram.service");
 const patroService = require("../services/patro.service");
 const spotifyProfileService = require("../services/spotify.service");
 
 const SPOTIFY_URL = "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC";
 const PINTEREST_URL = "https://pin.it/abc123";
+const INSTAGRAM_URL = "https://www.instagram.com/reel/DgLq1WmtcAO/";
 
 let server;
 let base;
@@ -34,11 +36,18 @@ const pinterestStub = async (url) => ({
   title: "Stub Pin",
   medias: [],
 });
+const instagramStub = async (url) => ({
+  platform: "instagram",
+  originalUrl: url,
+  type: "video",
+  medias: [],
+});
 
 before(async () => {
   aiService.chat = async ({ prompt }) => ({ prompt, response: "stub", model: "stub" });
   spotifyDownloadService.fetchTrack = spotifyStub;
   pinterestService.fetchPin = pinterestStub;
+  instagramService.fetchMedia = instagramStub;
   patroService.getDetailedCalendar = async () => ({
     miti: { gatey: "1", mahina: "Test", baar: "Sunday", barsa: "2083" },
     isHoliday: false,
@@ -113,6 +122,7 @@ test("discovery, static root, health, and catalogs respond", async () => {
   assert.deepEqual(result.body.data.endpoints, [
     "/api/download/spotify",
     "/api/download/pinterest",
+    "/api/download/instagram",
   ]);
 
   result = await getJson("/api/health");
@@ -207,6 +217,30 @@ test("Pinterest download routes work for GET/POST and aliases", async () => {
   assert.equal(result.res.status, 400);
 
   result = await getJson("/api/download/pinterest");
+  assert.equal(result.res.status, 400);
+  assert.equal(result.body.error.details[0].field, "url");
+});
+
+test("Instagram download routes work for GET/POST and aliases", async () => {
+  const query = `?url=${encodeURIComponent(INSTAGRAM_URL)}`;
+  const paths = ["/api/download/instagram", "/api/download/instagram/download"];
+
+  for (const path of paths) {
+    let result = await getJson(path + query);
+    assertSuccess(result.res, result.body);
+    assert.equal(result.body.data.platform, "instagram");
+
+    result = await postJson(path, { url: INSTAGRAM_URL });
+    assertSuccess(result.res, result.body);
+    assert.equal(result.body.data.originalUrl, INSTAGRAM_URL);
+  }
+
+  let result = await getJson(
+    "/api/download/instagram?url=" + encodeURIComponent("https://instagram.com.evil.com/reel/x/")
+  );
+  assert.equal(result.res.status, 400);
+
+  result = await getJson("/api/download/instagram");
   assert.equal(result.res.status, 400);
   assert.equal(result.body.error.details[0].field, "url");
 });
