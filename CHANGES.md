@@ -302,3 +302,21 @@ Files touched: `routes/imdb.routes.js`, `controllers/imdb.controller.js`, `schem
 - Entire IMDb feature (title details, search, genre search, chart routes) at operator request.
 - Route mount removed from `routes/index.js`; all IMDb tests and stubs removed; docs cleaned.
 - `npm test` = 26/26 (pre-IMDb baseline).
+
+## 2026-12-14 - OpenCode - TikTok downloader (ssstik.io)
+Checkpoint: `64e3976`
+Files touched: `schemas/download/tiktok.schema.js`, `services/download/tiktok.service.js`, `controllers/download/tiktok.controller.js`, `routes/download/tiktok.routes.js` (all new), `routes/index.js`, `test/selfcheck.test.js`, `test/routes.test.js`, `README.md`, `AGENTS.md`, `CHANGES.md`
+
+### Added
+- `GET|POST /api/download/tiktok` (+ `/download` aliases) backed by ssstik.io: reads `s_furl`/`s_tt` from the homepage inline config, POSTs `id`/`locale`/`tt` to `/<s_furl>?url=dl`, and parses the returned HTML card with Cheerio.
+- Video response: `id`, `type: video`, caption, author + avatar, poster thumbnail, duration, `downloadUrl` (no-watermark signed tikcdn URL), `mp3Url`, `previewUrl`, `stats` (display strings), `medias[]`.
+- Photo response: `type: photo`, `medias[]` from base64 `slides_data` (per-slide url/width/height, direct TikTok CDN URLs), `mp3Url` from `slides_data.music`.
+- Schema allowlists `tiktok.com` and subdomains (incl. `vt.`/`vm.` short links); rejects lookalikes and non-HTTP(S).
+- Discovery lists `/api/download/tiktok`; cache 5m; strict limiter.
+
+### Notes
+- ssstik rate-limits rapid resolves: repeat POSTs within ~5-8s return EMPTY bodies. Empty responses are retried (3 attempts, 4s apart); rendered error pages (private/bogus) 404 immediately.
+- Signed tikcdn download URLs expire (~24h) — inside the 5m cache window they stay valid.
+- HD button (`data-directurl`) needs a JS POST flow returning an interstitial — skipped; the plain no-watermark link is returned instead.
+- Live verified video `7715698835703745799` and photo post `7717309680585805078` (3 slides); media URLs returned 200.
+- `npm test` = 29/29.

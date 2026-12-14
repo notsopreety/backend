@@ -16,6 +16,7 @@ const spotifyDownloadService = require("../services/download/spotify.service");
 const pinterestService = require("../services/download/pinterest.service");
 const instagramService = require("../services/download/instagram.service");
 const soundcloudService = require("../services/download/soundcloud.service");
+const tiktokService = require("../services/download/tiktok.service");
 const patroService = require("../services/patro.service");
 const spotifyProfileService = require("../services/spotify.service");
 
@@ -23,6 +24,7 @@ const SPOTIFY_URL = "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC";
 const PINTEREST_URL = "https://pin.it/abc123";
 const INSTAGRAM_URL = "https://www.instagram.com/reel/DgLq1WmtcAO/";
 const SOUNDCLOUD_URL = "https://soundcloud.com/boljani/cryoncueplease";
+const TIKTOK_URL = "https://www.tiktok.com/@only_editz63/video/7715698835703745799";
 
 let server;
 let base;
@@ -49,12 +51,19 @@ const soundcloudStub = async (url) => ({
   originalUrl: url,
   title: "Stub Track",
 });
+const tiktokStub = async (url) => ({
+  platform: "tiktok",
+  originalUrl: url,
+  type: "video",
+  title: "Stub TikTok",
+});
 before(async () => {
   aiService.chat = async ({ prompt }) => ({ prompt, response: "stub", model: "stub" });
   spotifyDownloadService.fetchTrack = spotifyStub;
   pinterestService.fetchPin = pinterestStub;
   instagramService.fetchMedia = instagramStub;
   soundcloudService.fetchTrack = soundcloudStub;
+  tiktokService.fetchMedia = tiktokStub;
   patroService.getDetailedCalendar = async () => ({
     miti: { gatey: "1", mahina: "Test", baar: "Sunday", barsa: "2083" },
     isHoliday: false,
@@ -131,6 +140,7 @@ test("discovery, static root, health, and catalogs respond", async () => {
     "/api/download/pinterest",
     "/api/download/instagram",
     "/api/download/soundcloud",
+    "/api/download/tiktok",
   ]);
 
   result = await getJson("/api/health");
@@ -273,6 +283,30 @@ test("SoundCloud download routes work for GET/POST and aliases", async () => {
   assert.equal(result.res.status, 400);
 
   result = await getJson("/api/download/soundcloud");
+  assert.equal(result.res.status, 400);
+  assert.equal(result.body.error.details[0].field, "url");
+});
+
+test("TikTok download routes work for GET/POST and aliases", async () => {
+  const query = `?url=${encodeURIComponent(TIKTOK_URL)}`;
+  const paths = ["/api/download/tiktok", "/api/download/tiktok/download"];
+
+  for (const path of paths) {
+    let result = await getJson(path + query);
+    assertSuccess(result.res, result.body);
+    assert.equal(result.body.data.platform, "tiktok");
+
+    result = await postJson(path, { url: TIKTOK_URL });
+    assertSuccess(result.res, result.body);
+    assert.equal(result.body.data.originalUrl, TIKTOK_URL);
+  }
+
+  let result = await getJson(
+    "/api/download/tiktok?url=" + encodeURIComponent("https://vt.tiktok.com.evil.com/ZSGAyfeV6/")
+  );
+  assert.equal(result.res.status, 400);
+
+  result = await getJson("/api/download/tiktok");
   assert.equal(result.res.status, 400);
   assert.equal(result.body.error.details[0].field, "url");
 });

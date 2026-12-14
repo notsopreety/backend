@@ -13,6 +13,7 @@ const { spotifyDownloadSchema } = require("../schemas/download/spotify.schema");
 const { pinterestDownloadSchema } = require("../schemas/download/pinterest.schema");
 const { instagramDownloadSchema } = require("../schemas/download/instagram.schema");
 const { soundcloudDownloadSchema } = require("../schemas/download/soundcloud.schema");
+const { tiktokDownloadSchema } = require("../schemas/download/tiktok.schema");
 const { aiChatQuerySchema, aiChatBodySchema } = require("../schemas/ai.schema");
 
 test("download schemas allow only real provider hosts", () => {
@@ -81,6 +82,111 @@ test("SoundCloud download schema allows only SoundCloud hosts", () => {
     "ftp://soundcloud.com/a/b",
   ]) {
     assert.equal(soundcloudDownloadSchema.safeParse({ url }).success, false, url);
+  }
+});
+
+test("TikTok download schema allows only TikTok hosts", () => {
+  for (const url of [
+    "https://www.tiktok.com/@only_editz63/video/7715698835703745799",
+    "https://vt.tiktok.com/ZSGAyfeV6/",
+    "https://vm.tiktok.com/ZM8abc/",
+    "https://m.tiktok.com/v/123.html",
+    "http://tiktok.com/@a/photo/123",
+  ]) {
+    assert.equal(tiktokDownloadSchema.safeParse({ url }).success, true, url);
+  }
+  for (const url of [
+    "https://tiktok.com.evil.com/video/1",
+    "https://tiktok.evil.com/video/1",
+    "https://nottiktok.com/video/1",
+    "ftp://tiktok.com/video/1",
+  ]) {
+    assert.equal(tiktokDownloadSchema.safeParse({ url }).success, false, url);
+  }
+});
+
+test("TikTok download normalizes ssstik video and photo cards", async () => {
+  const httpClient = require("../utils/httpClient");
+  const tiktokService = require("../services/download/tiktok.service");
+  const originalGet = httpClient.get;
+  const originalPost = httpClient.post;
+
+  const videoCard = `
+    <div class="ssr-card">
+      <div class="ssr-poster" style="background-image: linear-gradient(rgba(0,0,0,.6)), url('https://tikcdn.io/ssstik/p/POSTER')" onclick="ssrPreview('https://tikcdn.io/ssstik/v/7715698835703745799?st=x&e=1')">
+        <span class="ssr-dur">00:21</span>
+      </div>
+      <div class="ssr-body">
+        <img class="ssr-ava" src="https://tikcdn.io/ssstik/a/AVATAR">
+        <div class="ssr-author"><h2>@Only_editz1</h2>
+          <div class="ssr-stats"><span>2.2K</span><span>48</span><span>69</span></div>
+        </div>
+        <p class="ssr-caption">My Tutu caption</p>
+        <a href="https://tikcdn.io/ssstik/7715698835703745799?st=x&e=1" class="ssr-btn without_watermark">Without watermark</a>
+        <a href="https://tikcdn.io/ssstik/m/MUSIC" class="ssr-btn music">Download MP3</a>
+      </div>
+    </div>`;
+
+  const slidesData = Buffer.from(
+    JSON.stringify({
+      "0": { url: "https://cdn/1.webp", width: 1600, height: 1200 },
+      "1": { url: "https://cdn/2.webp", width: 1200, height: 2133 },
+      music: "https://cdn/music.mp3",
+      item_id: "7717309680585805078",
+    })
+  ).toString("base64");
+  const photoCard = `
+    <div class="ssr-card custom-container"><div class="ssr-body">
+      <span class="ssr-ring"><img src="https://cdn/ava.jpg"></span>
+      <div class="ssr-author"><h2>Creator</h2></div>
+      <input type="hidden" name="slides_data" value="${slidesData}">
+    </div></div>`;
+
+  httpClient.get = async () => ({
+    data: `<script>var s_furl = 'abc', s_tt = 'TOKEN';</script>`,
+  });
+
+  try {
+    httpClient.post = async () => ({ data: videoCard });
+    const video = await tiktokService.fetchMedia("https://www.tiktok.com/@only_editz63/video/7715698835703745799");
+    assert.equal(video.platform, "tiktok");
+    assert.equal(video.type, "video");
+    assert.equal(video.id, "7715698835703745799");
+    assert.equal(video.author.username, "@Only_editz1");
+    assert.equal(video.duration, "00:21");
+    assert.equal(video.caption, "My Tutu caption");
+    assert.equal(video.thumbnail, "https://tikcdn.io/ssstik/p/POSTER");
+    assert.equal(video.previewUrl, "https://tikcdn.io/ssstik/v/7715698835703745799?st=x&e=1");
+    assert.equal(video.downloadUrl, "https://tikcdn.io/ssstik/7715698835703745799?st=x&e=1");
+    assert.equal(video.mp3Url, "https://tikcdn.io/ssstik/m/MUSIC");
+    assert.deepEqual(video.stats, { likes: "2.2K", comments: "48", shares: "69" });
+    assert.equal(video.medias[0].type, "video");
+
+    httpClient.post = async () => ({ data: photoCard });
+    const photo = await tiktokService.fetchMedia("https://vt.tiktok.com/ZSGAyfeV6/");
+    assert.equal(photo.type, "photo");
+    assert.equal(photo.id, "7717309680585805078");
+    assert.equal(photo.author.username, "Creator");
+    assert.equal(photo.author.avatar, "https://cdn/ava.jpg");
+    assert.equal(photo.downloadUrl, "https://cdn/1.webp");
+    assert.equal(photo.mp3Url, "https://cdn/music.mp3");
+    assert.equal(photo.medias.length, 2);
+    assert.deepEqual(photo.medias[1], {
+      type: "image",
+      width: 1200,
+      height: 2133,
+      downloadUrl: "https://cdn/2.webp",
+      thumbnail: "https://cdn/2.webp",
+    });
+
+    httpClient.post = async () => ({ data: "<div>profile has no videos</div>" });
+    await assert.rejects(
+      tiktokService.fetchMedia("https://www.tiktok.com/@nobody/video/123"),
+      /No media could be extracted/
+    );
+  } finally {
+    httpClient.get = originalGet;
+    httpClient.post = originalPost;
   }
 });
 

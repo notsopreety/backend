@@ -32,6 +32,7 @@ Shared memory between **Antigravity** and **Opencode**.
 | `GET, POST /api/download/pinterest` | Scraper | `routes/download/pinterest.routes.js`, `controllers/download/pinterest.controller.js`, `services/download/pinterest.service.js` | PinsDownload (`pinsdownload.org`) via Cheerio |
 | `GET, POST /api/download/instagram` | Scraper | `routes/download/instagram.routes.js`, `controllers/download/instagram.controller.js`, `services/download/instagram.service.js` | InstaVideoDL (`instavideodl.com/api/resolve`) JSON API |
 | `GET, POST /api/download/soundcloud` | Scraper | `routes/download/soundcloud.routes.js`, `controllers/download/soundcloud.controller.js`, `services/download/soundcloud.service.js` | SoundLoadMate (`soundloadmate.org/api/resolve/`) JSON API |
+| `GET, POST /api/download/tiktok` | Scraper | `routes/download/tiktok.routes.js`, `controllers/download/tiktok.controller.js`, `services/download/tiktok.service.js` | ssstik.io (`POST /abc?url=dl`, HTML card) |
 | `GET /api/patro`, `/detailed` | Scraper | `routes/patro.routes.js`, `controllers/patro.controller.js`, `services/patro.service.js` | `nepalicalendar.rat32.com` via Cheerio |
 | `GET /api/spotify` | Discovery | `routes/spotify.routes.js` | Lists profile endpoints |
 | `GET /api/spotify/recent` | Profile | `routes/spotify.routes.js`, `controllers/spotify.controller.js`, `services/spotify.service.js` | Stats.fm (`api-v2.stats.fm`) |
@@ -128,3 +129,12 @@ Shared memory between **Antigravity** and **Opencode**.
 ### 2026-12-14 - OpenCode - Remove IMDb API
 - Removed the entire IMDb feature at operator request: `routes/imdb.routes.js`, `controllers/imdb.controller.js`, `schemas/imdb.schema.js`, `services/imdb/`, the `/imdb` mount in `routes/index.js`, and all IMDb tests/stubs in `test/selfcheck.test.js` + `test/routes.test.js`.
 - Docs cleaned (`README.md`, this file). `npm test` = 26/26 (pre-IMDb baseline).
+
+### 2026-12-14 - OpenCode - TikTok downloader
+- Reverse engineered `ssstik.io` in Chrome: homepage inline config exposes `s_furl`/`s_tt`; the form POSTs `id`+`locale`+`tt` to `POST /<s_furl>?url=dl` (htmx, `HX-Request`) and returns an HTML result card. Tokens read fresh from the homepage per resolve.
+- Video card: poster, `ssrPreview` preview URL, duration, caption, author/avatar, stats (likes/comments/shares display strings), no-watermark href (`a.without_watermark`, tikcdn signed), MP3 href (`a.music`). Photo posts: base64 `slides_data` JSON with per-slide `url`/`width`/`height`, `music`, `item_id`.
+- Added schema (tiktok.com + subdomains incl. `vt.`/`vm.`, HTTP(S) only), service (Cheerio card parser, video + photo shapes, `withRetry` 3×4s), controller, and GET/POST + `/download` aliases at `/api/download/tiktok`.
+- ssstik rate-limits rapid resolves with EMPTY bodies (~5-8s cooldown); empty responses are retryable plain errors while rendered error pages 404 immediately (bogus/private -> 404).
+- Response: `platform`, `originalUrl`, `id`, `type` (video|photo), `title`/`caption`, `author{username,avatar}`, `thumbnail`, `duration`, `downloadUrl` (no-watermark / first slide), `mp3Url`, `previewUrl`, `stats`, `medias[]`.
+- Discovery lists the TikTok endpoint. Cache 5m, strict limiter.
+- Live verified video `7715698835703745799` (@Only_editz1, 00:21, no-watermark + MP3 200) and photo post `7717309680585805078` (3 slides); `npm test` = 29/29.
