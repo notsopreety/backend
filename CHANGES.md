@@ -210,3 +210,31 @@ Files touched: `schemas/download/instagram.schema.js`, `services/download/instag
 ### Notes / risks
 - Provider JSON may change without notice; only `items[]`, `type`, `shortcode`, `author`, `caption` are relied on.
 - Direct Instagram CDN URLs are time-limited (`oe=`), so downloaded/cached links expire (cache is only 5m).
+
+## 2026-12-14 - OpenCode - security audit + dependency patch
+Checkpoint: `d70a5bf`
+Files touched: `package-lock.json`, `AGENTS.md`, `CHANGES.md`
+
+### Fixed
+- `npm audit fix` (non-breaking) patched: `body-parser` DoS via compressed trailing bytes, `follow-redirects` cross-origin credential leak (axios dependency), `undici` (multiple), `zod` memory exhaustion, `qs`, `ip-address`.
+- High-severity audit findings: 4 -> 0. `npm test` = 23/23.
+
+### Audit result (no server-takeover path found)
+- No `eval`, `child_process`, file upload/write, SQL, or unsafe deserialization in the app.
+- Outbound HTTP goes to fixed provider hosts; user URLs are host-allowlisted (Spotify/Pinterest/Instagram), so no user-controlled SSRF.
+- No secrets tracked: `.env*` is gitignored and was never committed; `.env.example` has placeholders only.
+- Prototype-pollution probes via query string, urlencoded body, and JSON body did not affect `Object.prototype`.
+- Validation runs before cache; cache keys use the validated payload; cached routes expose only public provider data.
+- Production error handler masks 5xx details and stacks (development only).
+
+### Not fixed (risk accepted or product decision)
+- `GET|POST /api/ai/chat` is unauthenticated and forwards prompts of up to 1 MB; anyone can use it as a free LLM proxy and burn Cloudflare/DuckGPT quota. Recommend an API key and max prompt/history lengths.
+- Download scrapers are unauthenticated and can be driven at will; Vercel IP reputation and upstream rate limits are the only brakes. Rate limits/cache are in-memory per instance, so they multiply across instances and reset on cold starts.
+- CORS is `*`, so any website can trigger those requests from a visitor's browser.
+- `/api/spotify/*` publishes the configured user's listening history by design.
+- `/api/health` exposes environment, Node version, memory and cache stats (fingerprinting).
+- `GET /api/ai/chat` puts prompts/history in the URL, which morgan/Vercel logs record (privacy).
+- `trust proxy 1` lets a directly exposed origin spoof `X-Forwarded-For` and bypass rate limits; fine behind Vercel.
+- `NODE_ENV` defaults to `development`; a deployment that forgets to set it would leak stack traces/upstream details.
+- Provider-returned media URLs are echoed. Spotify/Instagram enforce HTTP(S); Pinterest returns raw `href`/`src` and could pass `javascript:` through if that provider is compromised.
+- Remaining audit moderates are unreachable (hardcoded Cheerio selectors, dev-only nodemon); the suggested fix is a breaking downgrade, so it was skipped.

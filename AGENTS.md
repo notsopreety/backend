@@ -108,3 +108,10 @@ Shared memory between **Antigravity** and **Opencode**.
 - Response shape: `platform`, `originalUrl`, `type` (primary image|video), `postType` (reel|carousel...), `shortcode`, `title`/`caption`, `author`, `thumbnail`, `downloadUrl`, `medias[]` (`type`, `width`, `height`, `duration`, `audioAvailable`, `filename`, `thumbnail`, `downloadUrl`, `coverUrl`).
 - `GET /api/download` discovery now lists the Instagram endpoint. Cache 5m, strict limiter.
 - Live verified reel `DgLq1WmtcAO` (1 video) and image post `Dg4Yz4CEuXT` (8-image carousel); `npm test` = 23/23.
+
+### 2026-12-14 - OpenCode - security audit + dependency patch
+- Audited for takeover/RCE paths: no `eval`, shell, file upload/write, SQL, or unsafe deserialization. Every provider URL is host-allowlisted; outbound requests go to fixed hosts; no secrets are tracked (`.env*` ignored); prototype-pollution probes (query, urlencoded, JSON) did not pollute `Object.prototype`.
+- Patched 6 CVEs with non-breaking `npm audit fix`: body-parser (DoS via compressed trailing bytes), follow-redirects (credential leak on cross-origin redirect), undici, zod (memory exhaustion), qs, ip-address. `npm test` = 23/23.
+- Remaining 6 moderate findings are not reachable: css-what/cheerio-select only parse our hardcoded selectors, and minimatch/nodemon are a dev tool. `--force` would downgrade cheerio to 0.22 / nodemon to 3.1.11, so it was not applied.
+- Residual abuse risks (by design, not takeover): public unauthenticated AI proxy and scrapers, CORS `*`, in-memory per-instance rate limits/cache, public Stats.fm history, `/api/health` fingerprinting, AI prompts/history logged in GET URLs.
+- See `CHANGES.md` for the full findings list and recommended hardening.
