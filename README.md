@@ -58,9 +58,10 @@ backend/
 │   ├── ai.service.js          # DuckGPT / Workers AI service logic
 │   ├── imdb/             # IMDb GraphQL client, queries, mappers & service
 │   │   ├── client.js     # GraphQL client with retry
-│   │   ├── queries.js    # GraphQL query strings (title & search)
+│   │   ├── queries.js    # GraphQL query strings (title, search, genre, charts)
 │   │   ├── mappers.js    # Raw payload → normalized response mappers
-│   │   ├── service.js    # ImdbService (getTitle & search)
+│   │   ├── genres.js     # IMDb genre list & normalization
+│   │   ├── service.js    # ImdbService (title, search, genre, charts)
 │   │   └── index.js      # Service entry point
 │   ├── patro.service.js       # Daily Nepali calendar scraping and parsing
 │   └── spotify.service.js     # Stats.fm recent streams + weekly top data
@@ -272,4 +273,11 @@ npm start
 - `POST /api/download/soundcloud` — SoundCloud Track Extractor JSON (Cached 5m)
 - `GET /api/imdb/title/:id` — Full IMDb title details by ID (e.g. `/api/imdb/title/tt1375666`, Cached 5m)
 - `GET /api/imdb/search?q=...&limit=10&after=<cursor>` — Search IMDb titles with cursor pagination (Cached 5m)
+- `GET /api/imdb/genres` — All supported IMDb genres
+- `GET /api/imdb/genre/:genre?type=movie|tvSeries&q=...&limit=10&after=<cursor>` — Genre-filtered title search (case-insensitive genre, e.g. `/api/imdb/genre/action`, Cached 5m)
+- `GET /api/imdb/top-10?type=all|movie|tv&limit=10&after=<cursor>` — Top 10 on IMDb this week (Cached 5m)
+- `GET /api/imdb/fan-favorites?limit=10&after=<cursor>` — Fan favorites (movie meter chart)
+- `GET /api/imdb/top-picks?limit=10&after=<cursor>` — Top picks (top-rated movies chart)
+- `GET /api/imdb/trending-people?limit=10&after=<cursor>` — Trending people (STARmeter)
+- `GET /api/imdb/upcoming?type=tv|movie&limit=10&after=<cursor>` — Current & upcoming TV shows / movies (Cached 5m)
 

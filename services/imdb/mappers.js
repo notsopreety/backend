@@ -265,6 +265,44 @@ const mapTitle = (title) => ({
   episodes: mapEpisodes(title.episodes),
 });
 
+const mapRankChange = (meterRanking) =>
+  meterRanking?.rankChange
+    ? {
+        direction: meterRanking.rankChange.changeDirection ?? null,
+        difference: meterRanking.rankChange.difference ?? null,
+      }
+    : null;
+
+// Title summary plus STARmeter-style rank (topMeterTitles nodes).
+const mapMeterTitle = (title) => ({
+  ...mapTitleSummary(title),
+  rank: title.meterRanking?.currentRank ?? null,
+  rankChange: mapRankChange(title.meterRanking),
+});
+
+// Chart title edge: rank lives on the edge, title on the node (chartTitles).
+const mapChartTitle = (edge) => ({
+  ...mapTitleSummary(edge.node),
+  rank: edge.currentRank ?? null,
+});
+
+// Trending person (topMeterNames node).
+const mapMeterName = (name) => ({
+  id: name.id,
+  name: plainText(name.nameText),
+  url: name.canonicalUrl ?? null,
+  image: name.primaryImage?.url ?? null,
+  birthDate: name.birthDate?.date ?? null,
+  rank: name.meterRanking?.currentRank ?? null,
+  rankChange: mapRankChange(name.meterRanking),
+});
+
+// Coming-soon title: search summary plus release date.
+const mapComingSoonTitle = (title) => ({
+  ...mapSearchResult(title),
+  releaseDate: mapReleaseDate(title.releaseDate),
+});
+
 module.exports = {
   plainText,
   list,
@@ -281,4 +319,8 @@ module.exports = {
   mapEpisode,
   mapEpisodes,
   mapTitle,
+  mapMeterTitle,
+  mapChartTitle,
+  mapMeterName,
+  mapComingSoonTitle,
 };

@@ -274,3 +274,22 @@ Files touched: `schemas/imdb.schema.js`, `services/imdb.service.js`, `controller
 - Limits: cast/companies capped at 30, images/posters 24, keywords 50, trivia/goofs/quotes/FAQs/soundtrack 10 each (totals returned), series episodes first 100. Full pages would need extra paged endpoints.
 - Legal: IMDb's API response states public/commercial use of its data is not allowed; shipping this on a public movie site is the operator's risk. TMDB is the licensed alternative.
 - `npm test` = 29/29.
+
+## 2026-12-14 - OpenCode - IMDb genre + chart routes
+Checkpoint: `664713e`
+Files touched: `services/imdb/{queries,mappers,service,genres}.js`, `schemas/imdb.schema.js`, `controllers/imdb.controller.js`, `routes/imdb.routes.js`, `test/routes.test.js`, `test/selfcheck.test.js`, `README.md`, `AGENTS.md`, `CHANGES.md`
+
+### Added
+- `GET /api/imdb/genres` — static 23-genre list (exact IMDb display texts).
+- `GET /api/imdb/genre/:genre?type=movie|tvSeries&q=...&limit=10&after=<cursor>` — genre-filtered search via `advancedTitleSearch` constraints; genre input normalized case-insensitively (`action`, `sci fi` -> `Action`, `Sci-Fi`); unknown genre -> 400.
+- `GET /api/imdb/top-10?type=all|movie|tv` — Top 10 on IMDb this week (`topMeterTitles`, with per-title rank + rank change).
+- `GET /api/imdb/fan-favorites` — movie meter chart (stand-in; real `fanPicksTitles` needs an Amazon session header).
+- `GET /api/imdb/top-picks` — top-rated movies chart (stand-in; real `titleRecommendations` is likewise session-gated).
+- `GET /api/imdb/trending-people` — STARmeter (`topMeterNames`, with rank/change/birth date).
+- `GET /api/imdb/upcoming?type=tv|movie` — current & upcoming titles from today (`comingSoon`, with release dates).
+
+### Notes
+- "Featured today" is an editorial carousel on imdb.com with no GraphQL title query — skipped.
+- All chart/genre routes: 5m cache, strict limiter, cursor pagination where supported; invalid type filters -> 400.
+- Live verified: genres (23), genre action+dune (14 total), bogus genre (400), top-10 (Bad Day #1, +446), top-picks (Shawshank #1), trending people (Emma Corrin #1), upcoming TV (Rockford Files 2027-01-02).
+- `npm test` = 36/36.

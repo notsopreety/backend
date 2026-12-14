@@ -95,6 +95,18 @@ test("IMDb title schema accepts only tt IDs", () => {
   }
 });
 
+test("IMDb genre normalization maps any case to canonical display text", () => {
+  const { canonicalGenre } = require("../services/imdb/genres");
+  assert.equal(canonicalGenre("action"), "Action");
+  assert.equal(canonicalGenre("ACTION"), "Action");
+  assert.equal(canonicalGenre("sci fi"), "Sci-Fi");
+  assert.equal(canonicalGenre("Sci-Fi"), "Sci-Fi");
+  assert.equal(canonicalGenre("film noir"), "Film-Noir");
+  assert.equal(canonicalGenre("bogus"), null);
+  assert.equal(canonicalGenre(""), null);
+  assert.equal(canonicalGenre(undefined), null);
+});
+
 test("IMDb title normalization keeps all detail sections", async () => {
   const httpClient = require("../utils/httpClient");
   const originalPost = httpClient.post;

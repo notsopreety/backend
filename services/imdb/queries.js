@@ -82,4 +82,89 @@ const SEARCH_QUERY = `
   }
 `;
 
-module.exports = { TITLE_QUERY, SEARCH_QUERY };
+// Genre-filtered search via advancedTitleSearch constraints (exact genre display text).
+// Constraints are triple-checked: genre AND optional title type AND optional search term.
+const GENRE_SEARCH_QUERY = `
+  query ImdbGenreSearch($first: Int!, $after: String, $constraints: AdvancedTitleSearchConstraints) {
+    advancedTitleSearch(first: $first, after: $after, constraints: $constraints) {
+      total
+      edges { node { title {
+        id titleText { text } originalTitleText { text } titleType { id text }
+        releaseYear { year } ratingsSummary { aggregateRating voteCount }
+        primaryImage { url } titleGenres { genres { genre { text } } }
+        plot { plotText { plainText } }
+      } } }
+      pageInfo { hasNextPage endCursor }
+    }
+  }
+`;
+
+// Top 10 on IMDb this week (topMeterTitles). Filter enum: ALL | MOVIE | TV.
+const TOP_METER_QUERY = `
+  query ImdbTopMeter($first: Int!, $after: String, $type: TopMeterTitlesType) {
+    topMeterTitles(first: $first, after: $after, filter: { topMeterTitlesType: $type }) {
+      edges { node {
+        id titleText { text } originalTitleText { text } titleType { id text }
+        releaseYear { year } ratingsSummary { aggregateRating voteCount }
+        primaryImage { url } titleGenres { genres { genre { text } } }
+        meterRanking { currentRank rankChange { changeDirection difference } }
+      } }
+      pageInfo { hasNextPage endCursor }
+    }
+  }
+`;
+
+// All-time chart titles (used for Top picks stand-in: TOP_RATED_MOVIES).
+const CHART_TITLES_QUERY = `
+  query ImdbChartTitles($first: Int!, $after: String) {
+    chartTitles(first: $first, after: $after, chart: { chartType: TOP_RATED_MOVIES }) {
+      edges { currentRank node {
+        id titleText { text } originalTitleText { text } titleType { id text }
+        releaseYear { year } ratingsSummary { aggregateRating voteCount }
+        primaryImage { url } titleGenres { genres { genre { text } } }
+      } }
+      pageInfo { hasNextPage endCursor }
+    }
+  }
+`;
+
+// Trending people (STARmeter).
+const TOP_METER_NAMES_QUERY = `
+  query ImdbTrendingPeople($first: Int!, $after: String) {
+    topMeterNames(first: $first, after: $after) {
+      edges { node {
+        id nameText { text } canonicalUrl
+        primaryImage { url width height }
+        birthDate { date }
+        meterRanking { currentRank rankChange { difference changeDirection } }
+      } }
+      pageInfo { hasNextPage endCursor }
+    }
+  }
+`;
+
+// Coming soon titles (upcoming TV shows / movies).
+const COMING_SOON_QUERY = `
+  query ImdbComingSoon($first: Int!, $after: ID, $type: ComingSoonType!, $date: Date!) {
+    comingSoon(first: $first, after: $after, comingSoonType: $type, releasingOnOrAfter: $date) {
+      edges { node {
+        id titleText { text } originalTitleText { text } titleType { id text }
+        releaseYear { year } releaseDate { year month day }
+        ratingsSummary { aggregateRating voteCount }
+        primaryImage { url } titleGenres { genres { genre { text } } }
+        plot { plotText { plainText } }
+      } }
+      pageInfo { hasNextPage endCursor }
+    }
+  }
+`;
+
+module.exports = {
+  TITLE_QUERY,
+  SEARCH_QUERY,
+  GENRE_SEARCH_QUERY,
+  TOP_METER_QUERY,
+  CHART_TITLES_QUERY,
+  TOP_METER_NAMES_QUERY,
+  COMING_SOON_QUERY,
+};

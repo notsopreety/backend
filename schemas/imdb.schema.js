@@ -23,7 +23,65 @@ const imdbSearchQuerySchema = z.object({
     .optional(),
 });
 
+const imdbGenreParamsSchema = z.object({
+  genre: z
+    .string({ error: "The 'genre' parameter is required" })
+    .trim()
+    .min(1, "Genre cannot be empty")
+    .max(30, "Genre must be 30 characters or fewer"),
+});
+
+const imdbGenreQuerySchema = z.object({
+  type: z.enum(["movie", "tvSeries", "tvMiniSeries", "short"]).optional(),
+  q: z.string().trim().min(1).max(100).optional(),
+  limit: z.coerce.number().int().min(1).max(50).default(10),
+  after: z
+    .string()
+    .trim()
+    .max(2048)
+    .regex(/^[A-Za-z0-9+/=_-]+$/, "Invalid pagination cursor")
+    .optional(),
+});
+
+// Shared chart pagination (top picks, fan favorites, trending people).
+const imdbChartQuerySchema = z.object({
+  limit: z.coerce.number().int().min(1).max(50).default(10),
+  after: z
+    .string()
+    .trim()
+    .max(2048)
+    .regex(/^[A-Za-z0-9+/=_-]+$/, "Invalid pagination cursor")
+    .optional(),
+});
+
+const imdbTopMeterQuerySchema = z.object({
+  type: z.enum(["all", "movie", "tv"]).default("all"),
+  limit: z.coerce.number().int().min(1).max(50).default(10),
+  after: z
+    .string()
+    .trim()
+    .max(2048)
+    .regex(/^[A-Za-z0-9+/=_-]+$/, "Invalid pagination cursor")
+    .optional(),
+});
+
+const imdbUpcomingQuerySchema = z.object({
+  type: z.enum(["movie", "tv"]).default("tv"),
+  limit: z.coerce.number().int().min(1).max(50).default(10),
+  after: z
+    .string()
+    .trim()
+    .max(2048)
+    .regex(/^[A-Za-z0-9+/=_-]+$/, "Invalid pagination cursor")
+    .optional(),
+});
+
 module.exports = {
   imdbTitleParamsSchema,
   imdbSearchQuerySchema,
+  imdbGenreParamsSchema,
+  imdbGenreQuerySchema,
+  imdbChartQuerySchema,
+  imdbTopMeterQuerySchema,
+  imdbUpcomingQuerySchema,
 };
