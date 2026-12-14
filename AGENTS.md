@@ -31,6 +31,7 @@ Shared memory between **Antigravity** and **Opencode**.
 | `GET, POST /api/download/spotify` | Scraper | `routes/download/spotify.routes.js`, `controllers/download/spotify.controller.js`, `services/download/spotify.service.js` | MusicFab API |
 | `GET, POST /api/download/pinterest` | Scraper | `routes/download/pinterest.routes.js`, `controllers/download/pinterest.controller.js`, `services/download/pinterest.service.js` | PinsDownload (`pinsdownload.org`) via Cheerio |
 | `GET, POST /api/download/instagram` | Scraper | `routes/download/instagram.routes.js`, `controllers/download/instagram.controller.js`, `services/download/instagram.service.js` | InstaVideoDL (`instavideodl.com/api/resolve`) JSON API |
+| `GET, POST /api/download/soundcloud` | Scraper | `routes/download/soundcloud.routes.js`, `controllers/download/soundcloud.controller.js`, `services/download/soundcloud.service.js` | SoundLoadMate (`soundloadmate.org/api/resolve/`) JSON API |
 | `GET /api/patro`, `/detailed` | Scraper | `routes/patro.routes.js`, `controllers/patro.controller.js`, `services/patro.service.js` | `nepalicalendar.rat32.com` via Cheerio |
 | `GET /api/spotify` | Discovery | `routes/spotify.routes.js` | Lists profile endpoints |
 | `GET /api/spotify/recent` | Profile | `routes/spotify.routes.js`, `controllers/spotify.controller.js`, `services/spotify.service.js` | Stats.fm (`api-v2.stats.fm`) |
@@ -115,3 +116,10 @@ Shared memory between **Antigravity** and **Opencode**.
 - Remaining 6 moderate findings are not reachable: css-what/cheerio-select only parse our hardcoded selectors, and minimatch/nodemon are a dev tool. `--force` would downgrade cheerio to 0.22 / nodemon to 3.1.11, so it was not applied.
 - Residual abuse risks (by design, not takeover): public unauthenticated AI proxy and scrapers, CORS `*`, in-memory per-instance rate limits/cache, public Stats.fm history, `/api/health` fingerprinting, AI prompts/history logged in GET URLs.
 - See `CHANGES.md` for the full findings list and recommended hardening.
+
+### 2026-12-14 - OpenCode - SoundCloud downloader
+- Reverse engineered `soundloadmate.org`: form calls `POST /api/resolve/` with `{ url }` and returns JSON (`title`, `artist`, `artwork`, `duration` ms, `resourceType`, `formats[]`, `qualityLabel`, `has320Kbps`, relative `downloadUrl`, `thumbnailUrl`).
+- No auth/cookies; `origin` + `referer` headers suffice. `downloadUrl` streams the real audio (`audio/mp4`, m4a) from the provider (Cloudflare worker), no proxy needed.
+- Added schema (soundcloud.com subdomains + `snd.sc`, HTTP(S) only), service (`POST` with `withRetry`, maps errors, resolves provider-relative URLs), controller, and GET/POST + `/download` aliases at `/api/download/soundcloud`.
+- Moved millisecond formatting to shared `utils/formatDuration.js` (also used by `services/spotify.service.js`).
+- Added schema/service/route tests; live verified the user's track (`cry on cue please`, 3:38, audio/mp4 200); `npm test` = 26/26.

@@ -12,6 +12,7 @@ const memoryCache = require("../utils/cache");
 const { spotifyDownloadSchema } = require("../schemas/download/spotify.schema");
 const { pinterestDownloadSchema } = require("../schemas/download/pinterest.schema");
 const { instagramDownloadSchema } = require("../schemas/download/instagram.schema");
+const { soundcloudDownloadSchema } = require("../schemas/download/soundcloud.schema");
 const { aiChatQuerySchema, aiChatBodySchema } = require("../schemas/ai.schema");
 
 test("download schemas allow only real provider hosts", () => {
@@ -60,6 +61,77 @@ test("Instagram download schema allows only Instagram hosts", () => {
     "ftp://instagram.com/p/x/",
   ]) {
     assert.equal(instagramDownloadSchema.safeParse({ url }).success, false, url);
+  }
+});
+
+test("SoundCloud download schema allows only SoundCloud hosts", () => {
+  for (const url of [
+    "https://soundcloud.com/boljani/cryoncueplease",
+    "https://on.soundcloud.com/abc",
+    "https://m.soundcloud.com/a/b",
+    "https://snd.sc/abc",
+    "http://soundcloud.com/a/b",
+  ]) {
+    assert.equal(soundcloudDownloadSchema.safeParse({ url }).success, true, url);
+  }
+  for (const url of [
+    "https://soundcloud.com.evil.com/a/b",
+    "https://soundcloud.evil.com/a/b",
+    "https://notsoundcloud.com/a/b",
+    "ftp://soundcloud.com/a/b",
+  ]) {
+    assert.equal(soundcloudDownloadSchema.safeParse({ url }).success, false, url);
+  }
+});
+
+test("SoundCloud download normalizes provider audio", async () => {
+  const httpClient = require("../utils/httpClient");
+  const soundcloudService = require("../services/download/soundcloud.service");
+  const originalPost = httpClient.post;
+  let data;
+
+  httpClient.post = async () => ({
+    data: {
+      title: "cry on cue please",
+      artist: "JANI",
+      artwork: "https://i1.sndcdn.com/artworks.jpg",
+      duration: 218952,
+      resourceType: "Public track",
+      formats: ["audio/mp4"],
+      qualityLabel: "Best available",
+      downloadUrl: "/api/download?url=abc",
+      thumbnailUrl: "/api/thumbnail?url=abc",
+      has320Kbps: false,
+    },
+  });
+
+  try {
+    data = await soundcloudService.fetchTrack("https://soundcloud.com/boljani/cryoncueplease");
+    assert.equal(data.platform, "soundcloud");
+    assert.equal(data.duration, "3:38");
+    assert.equal(data.thumbnail, "https://i1.sndcdn.com/artworks.jpg");
+    assert.equal(data.quality, "Best available");
+    assert.equal(data.has320Kbps, false);
+    assert.equal(data.downloadUrl, "https://soundloadmate.org/api/download/?url=abc");
+    assert.equal(data.thumbnailUrl, "https://soundloadmate.org/api/thumbnail/?url=abc");
+
+    httpClient.post = async () => ({
+      data: { title: "x", downloadUrl: "javascript:alert(1)" },
+    });
+    await assert.rejects(
+      soundcloudService.fetchTrack("https://soundcloud.com/a/b"),
+      /Could not retrieve audio details/
+    );
+
+    httpClient.post = async () => {
+      throw { response: { status: 400, data: { error: "Paste a complete public SoundCloud track link" } } };
+    };
+    await assert.rejects(
+      soundcloudService.fetchTrack("https://soundcloud.com/a/b"),
+      /Paste a complete public SoundCloud track link/
+    );
+  } finally {
+    httpClient.post = originalPost;
   }
 });
 

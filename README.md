@@ -17,6 +17,7 @@ backend/
 ├── controllers/
 │   ├── download/
 │   │   ├── pinterest.controller.js # Pinterest download controller
+│   │   ├── soundcloud.controller.js # SoundCloud download controller
 │   │   └── spotify.controller.js # Spotify download controller
 │   ├── ai.controller.js       # AI chat controller (GET & POST) and models catalog
 │   ├── health.controller.js   # Health and system monitoring controller
@@ -32,6 +33,7 @@ backend/
 │   ├── download/              # Nested route directory!
 │   │   ├── instagram.routes.js # Mounts at /api/download/instagram
 │   │   ├── pinterest.routes.js # Mounts at /api/download/pinterest
+│   │   ├── soundcloud.routes.js # Mounts at /api/download/soundcloud
 │   │   └── spotify.routes.js  # Mounts at /api/download/spotify
 │   ├── index.js               # Central routes registry
 │   ├── ai.routes.js           # AI chat and models endpoints (/api/ai)
@@ -42,11 +44,13 @@ backend/
 │   ├── download/
 │   │   ├── instagram.schema.js # Instagram URL schema
 │   │   ├── pinterest.schema.js # Pinterest URL schema
+│   │   ├── soundcloud.schema.js # SoundCloud URL schema
 │   │   └── spotify.schema.js  # Spotify URL schema
 │   └── ai.schema.js           # AI chat validation schemas
 ├── services/
 │   ├── download/
 │   │   ├── pinterest.service.js # PinsDownload scraper & media parser
+│   │   ├── soundcloud.service.js # SoundLoadMate SoundCloud API client
 │   │   └── spotify.service.js # MusicFab Spotify API client & retry logic
 │   ├── ai.service.js          # DuckGPT / Workers AI service logic
 │   ├── patro.service.js       # Daily Nepali calendar scraping and parsing
@@ -57,6 +61,7 @@ backend/
 │   ├── apiError.js            # Custom operational ApiError class with HTTP status codes
 │   ├── apiResponse.js         # Standardized JSON response envelope
 │   ├── asyncHandler.js        # Async controller wrapper removing try/catch boilerplate
+│   ├── formatDuration.js      # Milliseconds -> m:ss formatter
 │   └── httpClient.js          # Preconfigured Axios instance with timeouts and headers
 ├── .env                       # Local environment variables
 ├── .env.example               # Environment variables template
@@ -254,4 +259,6 @@ npm start
 - `POST /api/download/pinterest` — Pinterest Image & Video Media Extractor JSON (Cached 5m)
 - `GET /api/download/instagram?url=...` — Instagram Video, Reel, Photo & Carousel Media Extractor (Cached 5m)
 - `POST /api/download/instagram` — Instagram Media Extractor JSON (Cached 5m)
+- `GET /api/download/soundcloud?url=...` — SoundCloud Track & MP3 Download Extractor (Cached 5m)
+- `POST /api/download/soundcloud` — SoundCloud Track Extractor JSON (Cached 5m)
 

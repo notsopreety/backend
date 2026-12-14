@@ -1,17 +1,10 @@
 const httpClient = require("../utils/httpClient");
 const ApiError = require("../utils/apiError");
 const env = require("../config/env");
+const formatDuration = require("../utils/formatDuration");
 
 const STATSFM_BASE = "https://api-v2.stats.fm/api/v1";
 const STATSFM_USER_ID = env.STATSFM_USER_ID;
-
-const formatDuration = (ms) => {
-  if (!Number.isFinite(ms) || ms <= 0) return null;
-  const totalSeconds = Math.floor(ms / 1000);
-  const minutes = Math.floor(totalSeconds / 60);
-  const seconds = String(totalSeconds % 60).padStart(2, "0");
-  return `${minutes}:${seconds}`;
-};
 
 const parseContext = (contextId) => {
   const parts = String(contextId || "").split(":");

@@ -15,12 +15,14 @@ const aiService = require("../services/ai.service");
 const spotifyDownloadService = require("../services/download/spotify.service");
 const pinterestService = require("../services/download/pinterest.service");
 const instagramService = require("../services/download/instagram.service");
+const soundcloudService = require("../services/download/soundcloud.service");
 const patroService = require("../services/patro.service");
 const spotifyProfileService = require("../services/spotify.service");
 
 const SPOTIFY_URL = "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC";
 const PINTEREST_URL = "https://pin.it/abc123";
 const INSTAGRAM_URL = "https://www.instagram.com/reel/DgLq1WmtcAO/";
+const SOUNDCLOUD_URL = "https://soundcloud.com/boljani/cryoncueplease";
 
 let server;
 let base;
@@ -42,12 +44,18 @@ const instagramStub = async (url) => ({
   type: "video",
   medias: [],
 });
+const soundcloudStub = async (url) => ({
+  platform: "soundcloud",
+  originalUrl: url,
+  title: "Stub Track",
+});
 
 before(async () => {
   aiService.chat = async ({ prompt }) => ({ prompt, response: "stub", model: "stub" });
   spotifyDownloadService.fetchTrack = spotifyStub;
   pinterestService.fetchPin = pinterestStub;
   instagramService.fetchMedia = instagramStub;
+  soundcloudService.fetchTrack = soundcloudStub;
   patroService.getDetailedCalendar = async () => ({
     miti: { gatey: "1", mahina: "Test", baar: "Sunday", barsa: "2083" },
     isHoliday: false,
@@ -123,6 +131,7 @@ test("discovery, static root, health, and catalogs respond", async () => {
     "/api/download/spotify",
     "/api/download/pinterest",
     "/api/download/instagram",
+    "/api/download/soundcloud",
   ]);
 
   result = await getJson("/api/health");
@@ -241,6 +250,30 @@ test("Instagram download routes work for GET/POST and aliases", async () => {
   assert.equal(result.res.status, 400);
 
   result = await getJson("/api/download/instagram");
+  assert.equal(result.res.status, 400);
+  assert.equal(result.body.error.details[0].field, "url");
+});
+
+test("SoundCloud download routes work for GET/POST and aliases", async () => {
+  const query = `?url=${encodeURIComponent(SOUNDCLOUD_URL)}`;
+  const paths = ["/api/download/soundcloud", "/api/download/soundcloud/download"];
+
+  for (const path of paths) {
+    let result = await getJson(path + query);
+    assertSuccess(result.res, result.body);
+    assert.equal(result.body.data.platform, "soundcloud");
+
+    result = await postJson(path, { url: SOUNDCLOUD_URL });
+    assertSuccess(result.res, result.body);
+    assert.equal(result.body.data.originalUrl, SOUNDCLOUD_URL);
+  }
+
+  let result = await getJson(
+    "/api/download/soundcloud?url=" + encodeURIComponent("https://soundcloud.com.evil.com/track")
+  );
+  assert.equal(result.res.status, 400);
+
+  result = await getJson("/api/download/soundcloud");
   assert.equal(result.res.status, 400);
   assert.equal(result.body.error.details[0].field, "url");
 });

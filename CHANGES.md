@@ -238,3 +238,22 @@ Files touched: `package-lock.json`, `AGENTS.md`, `CHANGES.md`
 - `NODE_ENV` defaults to `development`; a deployment that forgets to set it would leak stack traces/upstream details.
 - Provider-returned media URLs are echoed. Spotify/Instagram enforce HTTP(S); Pinterest returns raw `href`/`src` and could pass `javascript:` through if that provider is compromised.
 - Remaining audit moderates are unreachable (hardcoded Cheerio selectors, dev-only nodemon); the suggested fix is a breaking downgrade, so it was skipped.
+
+## 2026-12-14 - OpenCode - SoundCloud downloader
+Checkpoint: pending
+Files touched: `schemas/download/soundcloud.schema.js`, `services/download/soundcloud.service.js`, `controllers/download/soundcloud.controller.js`, `routes/download/soundcloud.routes.js`, `utils/formatDuration.js` (all new), `services/spotify.service.js`, `routes/index.js`, `test/selfcheck.test.js`, `test/routes.test.js`, `README.md`, `AGENTS.md`, `CHANGES.md`
+
+### Added
+- `GET|POST /api/download/soundcloud` (+ `/download` aliases) backed by `https://soundloadmate.org/api/resolve/` (JSON API, no auth).
+- Response: `platform`, `originalUrl`, `title`, `artist`, `durationMs`, `duration` (`m:ss`), `thumbnail`, `quality`, `formats[]`, `has320Kbps`, `downloadUrl`, `thumbnailUrl`.
+- Schema allowlists `soundcloud.com` and its subdomains plus `snd.sc`; rejects lookalikes and non-HTTP(S) schemes.
+- Discovery endpoint now lists `/api/download/soundcloud`; cache 5m; strict limiter; `withRetry` for transient upstream errors.
+
+### Changed
+- Extracted `formatDuration` into `utils/formatDuration.js`; `services/spotify.service.js` now imports it.
+
+### Notes
+- `downloadUrl` is a provider-relative path (`/api/download?url=...`); resolved against `https://soundloadmate.org` and the trailing slash added to skip the provider's 308. It streams `audio/mp4` (`.m4a`) directly.
+- Profiles/sets return provider `502 UPSTREAM_UNAVAILABLE`; surfaced as a 502 (retryable), not silently mapped to a track.
+- Live verified `https://soundcloud.com/boljani/cryoncueplease` -> `cry on cue please` / JANI / 3:38; media URL returned 200 `audio/mp4`.
+- `npm test` = 26/26.
