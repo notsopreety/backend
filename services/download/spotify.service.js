@@ -2,13 +2,26 @@ const httpClient = require("../../utils/httpClient");
 const ApiError = require("../../utils/apiError");
 const withRetry = require("../../utils/retry");
 
+const MUSICFAB_BASE = "https://musicfab.io";
+
+// Provider returns relative audio paths like /api/spotify/audio/<id>
+const resolveDownloadUrl = (value) => {
+  if (!value) return null;
+  try {
+    const url = new URL(value, MUSICFAB_BASE);
+    return url.protocol === "http:" || url.protocol === "https:" ? url.toString() : null;
+  } catch {
+    return null;
+  }
+};
+
 /**
  * Spotify Download Service
  * Interfaces with MusicFab API to extract Spotify media metadata and download stream URLs
  */
 class SpotifyService {
   constructor() {
-    this.apiUrl = "https://musicfab.io/api/spotify";
+    this.apiUrl = `${MUSICFAB_BASE}/api/spotify/`;
   }
 
   /**
@@ -55,7 +68,7 @@ class SpotifyService {
         album: metadata.album || null,
         duration: metadata.duration || null,
         thumbnail: metadata.image || null,
-        downloadUrl: metadata.download || null,
+        downloadUrl: resolveDownloadUrl(metadata.download),
       };
     }, "Spotify Downloader Provider");
   }

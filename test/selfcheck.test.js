@@ -43,6 +43,33 @@ test("download schemas allow only real provider hosts", () => {
   }
 });
 
+test("Spotify download resolves provider-relative audio URLs", async () => {
+  const httpClient = require("../utils/httpClient");
+  const spotifyDownloadService = require("../services/download/spotify.service");
+  const originalPost = httpClient.post;
+  let download;
+
+  httpClient.post = async () => ({
+    data: { data: { metadata: { name: "Laapata", download } } },
+  });
+
+  try {
+    download = "/api/spotify/audio/abc";
+    let data = await spotifyDownloadService.fetchTrack("https://open.spotify.com/track/x");
+    assert.equal(data.downloadUrl, "https://musicfab.io/api/spotify/audio/abc");
+
+    download = "https://cdn.example/audio.mp3";
+    data = await spotifyDownloadService.fetchTrack("https://open.spotify.com/track/x");
+    assert.equal(data.downloadUrl, "https://cdn.example/audio.mp3");
+
+    download = "javascript:alert(1)";
+    data = await spotifyDownloadService.fetchTrack("https://open.spotify.com/track/x");
+    assert.equal(data.downloadUrl, null);
+  } finally {
+    httpClient.post = originalPost;
+  }
+});
+
 test("AI history strings are item-validated", () => {
   const badRole = '[{"role":"nope","content":"x"}]';
   assert.equal(aiChatQuerySchema.safeParse({ prompt: "hi", history: badRole }).success, false);
