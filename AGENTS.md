@@ -30,6 +30,7 @@ Shared memory between **Antigravity** and **Opencode**.
 | `GET /api/ai/models` | Catalog | `routes/ai.routes.js`, `controllers/ai.controller.js`, `services/ai.service.js` | Static catalog of 9 supported models |
 | `GET, POST /api/download/spotify` | Scraper | `routes/download/spotify.routes.js`, `controllers/download/spotify.controller.js`, `services/download/spotify.service.js` | MusicFab API |
 | `GET, POST /api/download/pinterest` | Scraper | `routes/download/pinterest.routes.js`, `controllers/download/pinterest.controller.js`, `services/download/pinterest.service.js` | PinsDownload (`pinsdownload.org`) via Cheerio |
+| `GET, POST /api/download/instagram` | Scraper | `routes/download/instagram.routes.js`, `controllers/download/instagram.controller.js`, `services/download/instagram.service.js` | InstaVideoDL (`instavideodl.com/api/resolve`) JSON API |
 | `GET /api/patro`, `/detailed` | Scraper | `routes/patro.routes.js`, `controllers/patro.controller.js`, `services/patro.service.js` | `nepalicalendar.rat32.com` via Cheerio |
 | `GET /api/spotify` | Discovery | `routes/spotify.routes.js` | Lists profile endpoints |
 | `GET /api/spotify/recent` | Profile | `routes/spotify.routes.js`, `controllers/spotify.controller.js`, `services/spotify.service.js` | Stats.fm (`api-v2.stats.fm`) |
@@ -99,3 +100,11 @@ Shared memory between **Antigravity** and **Opencode**.
 - Spotify download service now resolves provider paths against `https://musicfab.io` and only allows HTTP(S); absolute URLs pass through.
 - Also switched the upstream call to the canonical trailing-slash endpoint (`/api/spotify/`), avoiding a 308 redirect.
 - Added a unit test for relative, absolute, and unsafe (`javascript:`) URLs. `npm test` = 20/20. Commit `403f199`.
+
+### 2026-12-14 - OpenCode - Instagram downloader
+- Reverse engineered `instavideodl.com` in Chrome: the form calls `GET https://instavideodl.com/api/resolve?url=<instagram link>` and returns JSON (`type`, `shortcode`, `author`, `caption`, `items[]` with `kind`/`previewUrl`/`downloadUrl`, plus a `fallback` map to its own `/api/proxy`).
+- No auth/cookies; `referer` header is enough. Direct `downloadUrl` CDN links return 200 for video and images (no proxy needed).
+- Added `schemas/download/instagram.schema.js` (instagram.com / instagr.am + own subdomains, HTTP(S) only), `services/download/instagram.service.js` (GET resolve with `withRetry`, normalizes to `medias[]`, resolves URLs absolute, rejects empty items with 404), controller, and GET/POST + `/download` alias routes mounted at `/api/download/instagram`.
+- Response shape: `platform`, `originalUrl`, `type` (primary image|video), `postType` (reel|carousel...), `shortcode`, `title`/`caption`, `author`, `thumbnail`, `downloadUrl`, `medias[]` (`type`, `width`, `height`, `duration`, `audioAvailable`, `filename`, `thumbnail`, `downloadUrl`, `coverUrl`).
+- `GET /api/download` discovery now lists the Instagram endpoint. Cache 5m, strict limiter.
+- Live verified reel `DgLq1WmtcAO` (1 video) and image post `Dg4Yz4CEuXT` (8-image carousel); `npm test` = 23/23.

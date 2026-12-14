@@ -30,6 +30,7 @@ backend/
 │   └── validate.js            # Universal Zod schema validator (query, body, params)
 ├── routes/
 │   ├── download/              # Nested route directory!
+│   │   ├── instagram.routes.js # Mounts at /api/download/instagram
 │   │   ├── pinterest.routes.js # Mounts at /api/download/pinterest
 │   │   └── spotify.routes.js  # Mounts at /api/download/spotify
 │   ├── index.js               # Central routes registry
@@ -39,6 +40,7 @@ backend/
 │   └── spotify.routes.js      # Stats.fm profile routes (/api/spotify)
 ├── schemas/
 │   ├── download/
+│   │   ├── instagram.schema.js # Instagram URL schema
 │   │   ├── pinterest.schema.js # Pinterest URL schema
 │   │   └── spotify.schema.js  # Spotify URL schema
 │   └── ai.schema.js           # AI chat validation schemas
@@ -250,4 +252,6 @@ npm start
 - `POST /api/download/spotify` — Spotify Media & Download Extractor JSON (Cached 5m)
 - `GET /api/download/pinterest?url=...` — Pinterest Image & Video Media Extractor (Cached 5m)
 - `POST /api/download/pinterest` — Pinterest Image & Video Media Extractor JSON (Cached 5m)
+- `GET /api/download/instagram?url=...` — Instagram Video, Reel, Photo & Carousel Media Extractor (Cached 5m)
+- `POST /api/download/instagram` — Instagram Media Extractor JSON (Cached 5m)
 

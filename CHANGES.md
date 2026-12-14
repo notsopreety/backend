@@ -189,3 +189,24 @@ Files touched: `services/download/spotify.service.js`, `test/selfcheck.test.js`,
 ### Verified
 - Live call returns `https://musicfab.io/api/spotify/audio/<id>`; following it yields `200 audio/mpeg` (one upstream 308 to the trailing-slash path).
 - `npm test` = 20/20 (added relative/absolute/unsafe URL assertions).
+
+## 2026-12-14 - OpenCode - Instagram downloader
+Checkpoint: `2a0f3d5`
+Files touched: `schemas/download/instagram.schema.js`, `services/download/instagram.service.js`, `controllers/download/instagram.controller.js`, `routes/download/instagram.routes.js` (all new), `routes/index.js`, `test/selfcheck.test.js`, `test/routes.test.js`, `README.md`, `AGENTS.md`, `CHANGES.md`
+
+### Added
+- `GET|POST /api/download/instagram` (+ `/download` aliases) backed by `https://instavideodl.com/api/resolve?url=...`.
+- Supports reels/videos and single or carousel image posts; returns normalized `medias[]` plus a primary `downloadUrl`.
+- Response: `{ platform, originalUrl, type, postType, shortcode, title, caption, author: { username, name, avatar }, thumbnail, downloadUrl, medias: [{ type, width, height, duration, audioAvailable, filename, thumbnail, downloadUrl, coverUrl }] }`.
+- URLs are resolved absolute and restricted to HTTP(S); empty `items` returns 404.
+- Schema allowlists `instagram.com` / `instagr.am` and their subdomains, blocking lookalikes and non-HTTP schemes.
+- Discovery endpoint now lists `/api/download/instagram`; cache 5m; strict limiter; `withRetry` for transient upstream errors.
+- Tests: schema allow/deny, service normalization (video carousel item with unsafe URL, empty items), and HTTP routes GET/POST + aliases + lookalike rejection.
+
+### Verified
+- Live: reel `DgLq1WmtcAO` → 1 video media; carousel post `Dg4Yz4CEuXT` → 8 image medias; direct CDN URL returned `200 video/mp4`.
+- `npm test` = 23/23.
+
+### Notes / risks
+- Provider JSON may change without notice; only `items[]`, `type`, `shortcode`, `author`, `caption` are relied on.
+- Direct Instagram CDN URLs are time-limited (`oe=`), so downloaded/cached links expire (cache is only 5m).
