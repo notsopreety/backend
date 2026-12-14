@@ -155,3 +155,24 @@ Files touched: `routes/index.js`, `test/selfcheck.test.js`, `AGENTS.md`, `CHANGE
 
 ### Verified
 - `npm test` = 11/11.
+
+## 2026-12-14 - OpenCode - full route coverage + Patro retry
+Checkpoint: `fc40e3e`
+Files touched: `test/routes.test.js` (new), `services/patro.service.js`, `AGENTS.md`, `CHANGES.md`
+
+### Added
+- `test/routes.test.js` exercises every HTTP route:
+  - static `/` (HTML + `?json=true`), `/api`, `/api/download`, `/api/health`
+  - `/api/ai`, `/api/ai/models`, `/api/ai/chat` (GET + POST)
+  - Spotify and Pinterest downloads (GET + POST + `/download` aliases)
+  - `/api/patro` and `/api/patro/detailed`
+  - `/api/spotify` index, `/recent`, `/top/tracks`, `/top/artists`, `/top/genres`
+  - 404 envelope, malformed JSON (`INVALID_JSON`), and masked upstream `502`
+- A registry assertion proves every `registeredRoutes` mount is reachable.
+- Service stubs prevent real upstream calls; cache is disabled and rate limits raised for test isolation.
+
+### Changed
+- Patro scraper now uses the shared `withRetry` helper, matching the Spotify/Pinterest download services.
+
+### Verified
+- `npm test` = 19/19 (8 new route tests + 11 existing unit/contract tests).

@@ -40,7 +40,7 @@ Shared memory between **Antigravity** and **Opencode**.
 - Baseline structure and dependencies verified.
 - Codebase is functional and modular.
 - OpenCode ran 3 parallel read-only audits and applied security/correctness fixes (see `CHANGES.md`).
-- `npm test` now runs 11 assert-based checks (`test/selfcheck.test.js`), all passing.
+- `npm test` now runs 19 assert-based checks across `test/selfcheck.test.js` (units) and `test/routes.test.js` (all HTTP routes), all passing.
 - Added `GET /api/spotify/recent` (Stats.fm, `STATSFM_USER_ID` required only for `/api/spotify/*`; missing = 503, not a boot failure. `STATSFM_TOKEN` optional).
 
 ## 5. Task Log
@@ -86,3 +86,10 @@ Shared memory between **Antigravity** and **Opencode**.
 - Added `GET /api/download` so the mount root no longer returns 404; it lists `/api/download/spotify` and `/api/download/pinterest`.
 - Added a route assertion to the HTTP contract test; `npm test` = 11/11.
 - Commit `3cc3552`.
+
+### 2026-12-14 - OpenCode - full route coverage + Patro retry
+- Added `test/routes.test.js`: covers static root, `/api`, `/api/download`, health, AI models/chat (GET+POST), Spotify/Pinterest downloads (GET+POST+aliases), Patro, Spotify profile, 404, malformed JSON, and upstream 502 masking.
+- Added a registry check asserting every `registeredRoutes` mount is reachable (not 404/5xx).
+- Patro upstream fetch now uses `withRetry` like the other scrapers.
+- Route tests disable cache and raise rate limits for isolation; service stubs prevent outbound calls.
+- `npm test` = 19/19. Commit `fc40e3e`.
