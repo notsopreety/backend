@@ -2,19 +2,22 @@ const cheerio = require("cheerio");
 const crypto = require("crypto");
 const vm = require("vm");
 const zlib = require("zlib");
-const { Agent } = require("undici");
+const undici = require("undici");
 const ApiError = require("../../utils/apiError");
 const withRetry = require("../../utils/retry");
 
 // All fdown/Cap calls use global fetch (undici), never axios: fdown sits
 // behind a Cloudflare JS challenge that rejects axios/follow-redirects
 // requests, and axios hits from this IP poison later fetch submits too.
-// The dispatcher must offer h2 in ALPN like Chrome does: cheerio pulls in
-// npm undici, whose default Agent offers only http/1.1, and Cloudflare's
-// bot fight rejects a Chrome UA that doesn't offer h2 (403 JS challenge).
-const dispatcher = new Agent({ allowH2: true });
+// Use npm undici's fetch + Agent as a consistent pair (never the built-in
+// fetch: its version varies by Node release and mismatched fetch/Agent
+// pairs still trip Cloudflare). The Agent must offer h2 in ALPN like Chrome
+// does: undici's default Agent offers only http/1.1, and Cloudflare's bot
+// fight rejects a Chrome UA that doesn't offer h2 (403 JS challenge).
+// `undici.fetch` is looked up per call so tests can stub it.
+const dispatcher = new undici.Agent({ allowH2: true });
 const fetchText = async (url, options = {}) => {
-  const res = await fetch(url, {
+  const res = await undici.fetch(url, {
     signal: AbortSignal.timeout(30000),
     ...options,
     dispatcher,

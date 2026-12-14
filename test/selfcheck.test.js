@@ -171,10 +171,11 @@ test("Facebook download solves the Cap gate and normalizes the result panel", as
     <a id="hdlink" href="https://video.example/hd.mp4?tag=x_720p">HD</a>
     <a id="sdlink" href="https://video.example/sd.mp4?tag=x_360p">SD</a>`;
 
-  const originalFetch = globalThis.fetch;
+  const undici = require("undici");
+  const originalFetch = undici.fetch;
   let redeemedBody = null;
   let submittedBody = null;
-  globalThis.fetch = async (url, opts = {}) => {
+  undici.fetch = async (url, opts = {}) => {
     const u = String(url);
     if (u.includes("challenge?wasm=0")) {
       return { status: 200, url: u, text: async () => JSON.stringify(challenge) };
@@ -207,7 +208,7 @@ test("Facebook download solves the Cap gate and normalizes the result panel", as
     assert.equal(JSON.parse(instr.d).wa, 0);
     assert.ok(submittedBody.includes("cap-token=cap-token-123"));
 
-    globalThis.fetch = async (url, opts = {}) => {
+    undici.fetch = async (url, opts = {}) => {
       const u = String(url);
       if (u.includes("challenge?wasm=0")) {
         return { status: 200, url: u, text: async () => JSON.stringify(challenge) };
@@ -222,7 +223,7 @@ test("Facebook download solves the Cap gate and normalizes the result panel", as
       /No media could be extracted/
     );
   } finally {
-    globalThis.fetch = originalFetch;
+    undici.fetch = originalFetch;
   }
 });
 
