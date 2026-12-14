@@ -56,6 +56,13 @@ const imdbStub = async (id) => ({
   title: "Stub Title",
   url: `https://www.imdb.com/title/${id}/`,
 });
+const imdbSearchStub = async ({ q }) => ({
+  query: q,
+  count: 1,
+  hasNextPage: false,
+  nextCursor: null,
+  results: [{ id: "tt1375666", title: "Stub Search Result", type: "Movie", year: 2010 }],
+});
 
 before(async () => {
   aiService.chat = async ({ prompt }) => ({ prompt, response: "stub", model: "stub" });
@@ -64,6 +71,7 @@ before(async () => {
   instagramService.fetchMedia = instagramStub;
   soundcloudService.fetchTrack = soundcloudStub;
   imdbService.getTitle = imdbStub;
+  imdbService.search = imdbSearchStub;
   patroService.getDetailedCalendar = async () => ({
     miti: { gatey: "1", mahina: "Test", baar: "Sunday", barsa: "2083" },
     isHoliday: false,
@@ -297,6 +305,25 @@ test("IMDb title route returns title details for a valid ID", async () => {
   assert.equal(result.body.error.details[0].field, "id");
 
   result = await getJson("/api/imdb/title/tt12");
+  assert.equal(result.res.status, 400);
+});
+
+test("IMDb search route returns normalized results", async () => {
+  const result = await getJson("/api/imdb/search?q=inception&limit=5");
+  assertSuccess(result.res, result.body);
+  assert.equal(result.body.data.query, "inception");
+  assert.equal(result.body.data.count, 1);
+  assert.equal(result.body.data.hasNextPage, false);
+  assert.equal(result.body.data.nextCursor, null);
+  assert.equal(result.body.data.results[0].id, "tt1375666");
+  assert.equal(result.body.data.results[0].title, "Stub Search Result");
+});
+
+test("IMDb search rejects empty or overlong query", async () => {
+  let result = await getJson("/api/imdb/search?q=");
+  assert.equal(result.res.status, 400);
+
+  result = await getJson("/api/imdb/search?q=" + "a".repeat(101));
   assert.equal(result.res.status, 400);
 });
 

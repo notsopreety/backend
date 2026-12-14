@@ -266,4 +266,5 @@ npm start
 - `GET /api/download/soundcloud?url=...` — SoundCloud Track & MP3 Download Extractor (Cached 5m)
 - `POST /api/download/soundcloud` — SoundCloud Track Extractor JSON (Cached 5m)
 - `GET /api/imdb/title/:id` — Full IMDb title details by ID (e.g. `/api/imdb/title/tt1375666`, Cached 5m)
+- `GET /api/imdb/search?q=...&limit=10&after=<cursor>` — Search IMDb titles with cursor pagination (Cached 5m)
 

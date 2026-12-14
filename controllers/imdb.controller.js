@@ -17,6 +17,18 @@ class ImdbController {
       data,
     });
   });
+
+  /**
+   * GET /api/imdb/search?q=... - Search IMDb titles
+   */
+  search = asyncHandler(async (req, res) => {
+    const data = await imdbService.search(req.query);
+
+    return ApiResponse.success(res, {
+      message: "IMDb search completed successfully",
+      data,
+    });
+  });
 }
 
 module.exports = new ImdbController();

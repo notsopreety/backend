@@ -79,6 +79,21 @@ const TITLE_QUERY = `
   }
 `;
 
+// IMDb's own search page uses mainSearch with type: TITLE (titles only, all title types).
+const SEARCH_QUERY = `
+  query ImdbSearch($query: String!, $first: Int!, $after: String) {
+    mainSearch(first: $first, after: $after, options: { searchTerm: $query, type: TITLE }) {
+      edges { node { entity { ... on Title {
+        id titleText { text } originalTitleText { text } titleType { id text }
+        releaseYear { year } ratingsSummary { aggregateRating voteCount }
+        primaryImage { url } titleGenres { genres { genre { text } } }
+        plot { plotText { plainText } }
+      } } } }
+      pageInfo { hasNextPage endCursor }
+    }
+  }
+`;
+
 const plainText = (value) => value?.plainText ?? value?.text ?? null;
 
 const list = (connection) =>
@@ -153,8 +168,9 @@ const mapCompany = (credit) => ({
   category: credit.category?.text ?? null,
 });
 
-const mapSimilarTitle = (title) => ({
+const mapTitleSummary = (title) => ({
   id: title.id,
+  url: title.id ? `https://www.imdb.com/title/${title.id}/` : null,
   title: plainText(title.titleText),
   originalTitle: plainText(title.originalTitleText),
   type: title.titleType?.text ?? null,
@@ -163,6 +179,11 @@ const mapSimilarTitle = (title) => ({
   votes: title.ratingsSummary?.voteCount ?? null,
   poster: title.primaryImage?.url ?? null,
   genres: (title.titleGenres?.genres || []).map((genre) => genre.genre?.text).filter(Boolean),
+});
+
+const mapSearchResult = (title) => ({
+  ...mapTitleSummary(title),
+  plot: plainText(title.plot?.plotText),
 });
 
 const mapEpisode = (episode) => {
@@ -287,7 +308,7 @@ const mapTitle = (title) => ({
         nominations: title.prestigiousAwardSummary.nominations ?? null,
       }
     : null,
-  similarTitles: list(title.moreLikeThisTitles).map(mapSimilarTitle),
+  similarTitles: list(title.moreLikeThisTitles).map(mapTitleSummary),
   trivia: {
     total: total(title.trivia),
     items: list(title.trivia).map((item) => plainText(item.text)).filter(Boolean),
@@ -336,15 +357,17 @@ const mapTitle = (title) => ({
  */
 class ImdbService {
   /**
-   * @param {string} id - IMDb title ID (tt...)
+   * Single upstream round trip with retry and GraphQL error handling.
+   * @param {string} query
+   * @param {Object} variables
    * @returns {Promise<Object>}
    */
-  async getTitle(id) {
+  async execute(query, variables) {
     const response = await withRetry(
       () =>
         httpClient.post(
           IMDB_GRAPHQL_URL,
-          { query: TITLE_QUERY, variables: { id } },
+          { query, variables },
           { headers: IMDB_HEADERS, timeout: 20000 }
         ),
       "IMDb"
@@ -353,14 +376,44 @@ class ImdbService {
     const payload = response.data || {};
 
     if (Array.isArray(payload.errors) && payload.errors.length > 0) {
-      throw ApiError.badGateway("IMDb could not return this title.");
+      throw ApiError.badGateway("IMDb could not return this result.");
     }
 
-    if (!payload.data?.title) {
+    return payload.data || {};
+  }
+
+  /**
+   * @param {string} id - IMDb title ID (tt...)
+   * @returns {Promise<Object>}
+   */
+  async getTitle(id) {
+    const data = await this.execute(TITLE_QUERY, { id });
+
+    if (!data.title) {
       throw ApiError.notFound(`IMDb title '${id}' was not found`);
     }
 
-    return mapTitle(payload.data.title);
+    return mapTitle(data.title);
+  }
+
+  /**
+   * @param {Object} params
+   * @param {string} params.q - Search term
+   * @param {number} params.limit - Page size
+   * @param {string} [params.after] - Cursor from a previous response
+   * @returns {Promise<Object>}
+   */
+  async search({ q, limit, after }) {
+    const data = await this.execute(SEARCH_QUERY, { query: q, first: limit, after });
+    const search = data.mainSearch || {};
+
+    return {
+      query: q,
+      count: list(search).length,
+      hasNextPage: Boolean(search.pageInfo?.hasNextPage),
+      nextCursor: search.pageInfo?.endCursor ?? null,
+      results: list(search).map((edge) => mapSearchResult(edge.entity)),
+    };
   }
 }
 
