@@ -240,7 +240,7 @@ Files touched: `package-lock.json`, `AGENTS.md`, `CHANGES.md`
 - Remaining audit moderates are unreachable (hardcoded Cheerio selectors, dev-only nodemon); the suggested fix is a breaking downgrade, so it was skipped.
 
 ## 2026-12-14 - OpenCode - SoundCloud downloader
-Checkpoint: pending
+Checkpoint: `c7f0959`
 Files touched: `schemas/download/soundcloud.schema.js`, `services/download/soundcloud.service.js`, `controllers/download/soundcloud.controller.js`, `routes/download/soundcloud.routes.js`, `utils/formatDuration.js` (all new), `services/spotify.service.js`, `routes/index.js`, `test/selfcheck.test.js`, `test/routes.test.js`, `README.md`, `AGENTS.md`, `CHANGES.md`
 
 ### Added
