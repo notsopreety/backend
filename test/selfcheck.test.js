@@ -15,6 +15,7 @@ const { instagramDownloadSchema } = require("../schemas/download/instagram.schem
 const { soundcloudDownloadSchema } = require("../schemas/download/soundcloud.schema");
 const { tiktokDownloadSchema } = require("../schemas/download/tiktok.schema");
 const { facebookDownloadSchema } = require("../schemas/download/facebook.schema");
+const { teraboxDownloadSchema } = require("../schemas/download/terabox.schema");
 const { aiChatQuerySchema, aiChatBodySchema } = require("../schemas/ai.schema");
 
 test("download schemas allow only real provider hosts", () => {
@@ -128,6 +129,27 @@ test("Facebook download schema allows only Facebook hosts", () => {
   }
 });
 
+test("TeraBox download schema allows only TeraBox hosts", () => {
+  for (const url of [
+    "https://1024terabox.com/s/1aoeT4RfIF0ARrYLHjFL0nA",
+    "https://www.terabox.com/s/1abcXYZ",
+    "https://terabox.app/s/1abcXYZ",
+    "https://freeterabox.com/s/1abcXYZ",
+    "http://mirrobox.com/s/1abcXYZ",
+  ]) {
+    assert.equal(teraboxDownloadSchema.safeParse({ url }).success, true, url);
+  }
+  for (const url of [
+    "https://terabox.com.evil.com/s/1abc",
+    "https://evil-terabox.com/s/1abc",
+    "https://notterabox.com/s/1abc",
+    "https://1024terabox.com.evil.com/s/1abc",
+    "ftp://1024terabox.com/s/1abc",
+  ]) {
+    assert.equal(teraboxDownloadSchema.safeParse({ url }).success, false, url);
+  }
+});
+
 test("Facebook download solves the Cap gate and normalizes the result panel", async () => {
   const zlib = require("zlib");
   const facebookService = require("../services/download/facebook.service");
@@ -224,6 +246,91 @@ test("Facebook download solves the Cap gate and normalizes the result panel", as
     );
   } finally {
     undici.fetch = originalFetch;
+  }
+});
+
+test("TeraBox download fetches via admin-ajax, refreshes a rotated nonce, and normalizes files", async () => {
+  const httpClient = require("../utils/httpClient");
+  const teraboxService = require("../services/download/terabox.service");
+  const originalGet = httpClient.get;
+  const originalPost = httpClient.post;
+
+  const nonces = ["aaaaaaaaaa", "bbbbbbbbbb"];
+  const postedBodies = [];
+  let getCount = 0;
+  let postCount = 0;
+
+  httpClient.get = async () => {
+    const nonce = nonces[Math.min(getCount, nonces.length - 1)];
+    getCount += 1;
+    return {
+      data: `<script>var terabox_ajax={"ajax_url":"https://teraboxdownloaders.com/wp-admin/admin-ajax.php","nonce":"${nonce}"}</script>`,
+    };
+  };
+
+  const successPayload = {
+    success: true,
+    data: {
+      status: "success",
+      title: "/2026-12-12 22-57/clip.mp4",
+      total_files: 1,
+      total_size: "27.85 MB",
+      has_more: false,
+      next_page: null,
+      folders: [{ name: "subfolder", path: "/subfolder" }],
+      files: [
+        {
+          name: "clip.mp4",
+          size: "27.85 MB",
+          quality: 720,
+          duration: 249,
+          thumbnail_url: "https://dm-data.terabox.app/thumb.jpg",
+          download_url: "https://dl-worker.teraboxdl.site?token=x",
+          zip_url: "",
+          subtitle_url: "",
+          stream_urls: { "720": "https://stream.example/720.m3u8", default: "https://stream.example/auto.m3u8" },
+          path: "/2026-12-12 22-57/clip.mp4",
+          folder: "",
+        },
+      ],
+    },
+  };
+
+  httpClient.post = async (url, body) => {
+    postedBodies.push({ url, body });
+    postCount += 1;
+    // First attempt hits a rotated nonce; the site JS refreshes it and retries.
+    if (postCount === 1) return { data: { success: false, data: "Security check failed" } };
+    return { data: successPayload };
+  };
+
+  try {
+    const data = await teraboxService.fetchMedia("https://1024terabox.com/s/1aoeT4RfIF0ARrYLHjFL0nA");
+    assert.equal(data.platform, "terabox");
+    assert.equal(data.type, "video");
+    assert.equal(data.title, "2026-12-12 22-57/clip.mp4");
+    assert.equal(data.duration, "4:09");
+    assert.equal(data.downloadUrl, "https://dl-worker.teraboxdl.site?token=x");
+    assert.equal(data.files[0].name, "clip.mp4");
+    assert.equal(data.files[0].durationSeconds, 249);
+    assert.equal(data.files[0].streamUrls["720"], "https://stream.example/720.m3u8");
+    assert.deepEqual(data.folders, [{ name: "subfolder", path: "/subfolder" }]);
+
+    assert.equal(postedBodies.length, 2);
+    assert.match(postedBodies[0].url, /admin-ajax\.php$/);
+    assert.equal(postedBodies[0].body.get("action"), "terabox_fetch");
+    assert.equal(postedBodies[0].body.get("nonce"), "aaaaaaaaaa");
+    assert.equal(postedBodies[1].body.get("nonce"), "bbbbbbbbbb");
+    assert.equal(postedBodies[1].body.get("url"), "https://1024terabox.com/s/1aoeT4RfIF0ARrYLHjFL0nA");
+
+    httpClient.post = async () => ({ data: { success: false, data: "All API keys have reached their request limit" } });
+    await assert.rejects(
+      teraboxService.fetchMedia("https://1024terabox.com/s/1AAAAAAAAAAAAAAAAAAAAA"),
+      /No files could be extracted/
+    );
+  } finally {
+    httpClient.get = originalGet;
+    httpClient.post = originalPost;
   }
 });
 

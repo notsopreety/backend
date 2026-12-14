@@ -339,3 +339,15 @@ Files touched: `schemas/download/facebook.schema.js`, `services/download/faceboo
 - First prod deploy 502'd: Vercel ran Node 24, whose OpenSSL ClientHello lacks Chrome-like MLKEM768 groups/sigalgs and trips fdown's Cloudflare bot fight under every fetch/Agent combination tested (built-in fetch, npm fetch, explicit/global dispatchers with/without h2).
 - Fix: pin `"engines": {"node": "26.x"}` in `package.json` (prod = v26.15.0, same as verified local runtime) and switch the service to npm undici's own `fetch` + `Agent({ allowH2: true })` pair (looked up per call for test stubbing).
 - Verified on `https://api.samirbadaila.com.np/api/download/facebook` with the share link: success, HD 720p + SD 360p, media range-GET 206. `npm test` = 32/32.
+
+## 2026-12-14 - OpenCode - TeraBox downloader (teraboxdownloaders.com)
+Files touched: `schemas/download/terabox.schema.js`, `services/download/terabox.service.js`, `controllers/download/terabox.controller.js`, `routes/download/terabox.routes.js` (all new), `routes/index.js`, `test/selfcheck.test.js`, `test/routes.test.js`, `README.md`, `AGENTS.md`, `CHANGES.md`
+
+### Added
+- `GET|POST /api/download/terabox` (+ `/download` aliases) backed by teraboxdownloaders.com: reads the `terabox_ajax` WordPress nonce from the homepage, POSTs `action=terabox_fetch` to `wp-admin/admin-ajax.php`, normalizes the file listing (`files[]` + `folders[]`, first-file convenience fields `title`/`thumbnail`/`duration`/`downloadUrl`).
+- Nonce rotation handling mirrors the site JS: on a "security check" failure, refetch the homepage cache-busted (`td_nonce_ref`), extract the fresh nonce, retry once.
+- Schema allowlists TeraBox share domains (`terabox.com`, `terabox.app`, `1024terabox.com`, `freeterabox.com`, `mirrobox.com`, `nephobox.com`, `tibibox.com` + subdomains); rejects lookalikes and non-HTTP(S). Discovery lists `/api/download/terabox`; cache 5m; strict limiter; provider error payload -> 404, exhausted transient failures -> 502.
+
+### Notes
+- Root listing only — `terabox_browse`/`terabox_scan` (folder paging/recursive scan) not exposed; `hasMore`/`nextPage`/`folders` are surfaced for clients.
+- Live verified share link `1aoeT4RfIF0ARrYLHjFL0nA` (27.85 MB, 720, 4:09; download range-GET 206 `video/mp4`); `npm test` = 35/35.

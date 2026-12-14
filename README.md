@@ -20,6 +20,7 @@ backend/
 │   │   ├── soundcloud.controller.js # SoundCloud download controller
 │   │   ├── tiktok.controller.js # TikTok download controller
 │   │   ├── facebook.controller.js # Facebook download controller
+│   │   ├── terabox.controller.js # TeraBox download controller
 │   │   └── spotify.controller.js # Spotify download controller
 │   ├── ai.controller.js       # AI chat controller (GET & POST) and models catalog
 │   ├── health.controller.js   # Health and system monitoring controller
@@ -38,6 +39,7 @@ backend/
 │   │   ├── soundcloud.routes.js # Mounts at /api/download/soundcloud
 │   │   ├── tiktok.routes.js # Mounts at /api/download/tiktok
 │   │   ├── facebook.routes.js # Mounts at /api/download/facebook
+│   │   ├── terabox.routes.js # Mounts at /api/download/terabox
 │   │   └── spotify.routes.js  # Mounts at /api/download/spotify
 │   ├── index.js               # Central routes registry
 │   ├── ai.routes.js           # AI chat and models endpoints (/api/ai)
@@ -51,6 +53,7 @@ backend/
 │   │   ├── soundcloud.schema.js # SoundCloud URL schema
 │   │   ├── tiktok.schema.js # TikTok URL schema
 │   │   ├── facebook.schema.js # Facebook URL schema
+│   │   ├── terabox.schema.js # TeraBox URL schema
 │   │   └── spotify.schema.js  # Spotify URL schema
 │   └── ai.schema.js           # AI chat validation schemas
 ├── services/
@@ -59,6 +62,7 @@ backend/
 │   │   ├── soundcloud.service.js # SoundLoadMate SoundCloud API client
 │   │   ├── tiktok.service.js # ssstik.io TikTok resolve client & card parser
 │   │   ├── facebook.service.js # fdown.net Facebook resolve client (Cap solver) & panel parser
+│   │   ├── terabox.service.js # teraboxdownloaders.com TeraBox resolve client (admin-ajax + nonce)
 │   │   └── spotify.service.js # MusicFab Spotify API client & retry logic
 │   ├── ai.service.js          # DuckGPT / Workers AI service logic
 │   ├── patro.service.js       # Daily Nepali calendar scraping and parsing
@@ -273,4 +277,6 @@ npm start
 - `POST /api/download/tiktok` — TikTok Downloader JSON (Cached 5m)
 - `GET /api/download/facebook?url=...` — Facebook Video/Reel Downloader (Cached 5m)
 - `POST /api/download/facebook` — Facebook Video Downloader JSON (Cached 5m)
+- `GET /api/download/terabox?url=...` — TeraBox Video/File Downloader (Cached 5m)
+- `POST /api/download/terabox` — TeraBox Downloader JSON (Cached 5m)
 

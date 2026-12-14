@@ -18,6 +18,7 @@ const instagramService = require("../services/download/instagram.service");
 const soundcloudService = require("../services/download/soundcloud.service");
 const tiktokService = require("../services/download/tiktok.service");
 const facebookService = require("../services/download/facebook.service");
+const teraboxService = require("../services/download/terabox.service");
 const patroService = require("../services/patro.service");
 const spotifyProfileService = require("../services/spotify.service");
 
@@ -27,6 +28,7 @@ const INSTAGRAM_URL = "https://www.instagram.com/reel/DgLq1WmtcAO/";
 const SOUNDCLOUD_URL = "https://soundcloud.com/boljani/cryoncueplease";
 const TIKTOK_URL = "https://www.tiktok.com/@only_editz63/video/7715698835703745799";
 const FACEBOOK_URL = "https://www.facebook.com/share/r/19Y4N7JM44/";
+const TERABOX_URL = "https://1024terabox.com/s/1aoeT4RfIF0ARrYLHjFL0nA";
 
 let server;
 let base;
@@ -65,6 +67,13 @@ const facebookStub = async (url) => ({
   type: "video",
   title: "Stub Facebook Video",
 });
+const teraboxStub = async (url) => ({
+  platform: "terabox",
+  originalUrl: url,
+  type: "video",
+  title: "Stub TeraBox Video",
+  files: [],
+});
 before(async () => {
   aiService.chat = async ({ prompt }) => ({ prompt, response: "stub", model: "stub" });
   spotifyDownloadService.fetchTrack = spotifyStub;
@@ -73,6 +82,7 @@ before(async () => {
   soundcloudService.fetchTrack = soundcloudStub;
   tiktokService.fetchMedia = tiktokStub;
   facebookService.fetchMedia = facebookStub;
+  teraboxService.fetchMedia = teraboxStub;
   patroService.getDetailedCalendar = async () => ({
     miti: { gatey: "1", mahina: "Test", baar: "Sunday", barsa: "2083" },
     isHoliday: false,
@@ -151,6 +161,7 @@ test("discovery, static root, health, and catalogs respond", async () => {
     "/api/download/soundcloud",
     "/api/download/tiktok",
     "/api/download/facebook",
+    "/api/download/terabox",
   ]);
 
   result = await getJson("/api/health");
@@ -341,6 +352,30 @@ test("Facebook download routes work for GET/POST and aliases", async () => {
   assert.equal(result.res.status, 400);
 
   result = await getJson("/api/download/facebook");
+  assert.equal(result.res.status, 400);
+  assert.equal(result.body.error.details[0].field, "url");
+});
+
+test("TeraBox download routes work for GET/POST and aliases", async () => {
+  const query = `?url=${encodeURIComponent(TERABOX_URL)}`;
+  const paths = ["/api/download/terabox", "/api/download/terabox/download"];
+
+  for (const path of paths) {
+    let result = await getJson(path + query);
+    assertSuccess(result.res, result.body);
+    assert.equal(result.body.data.platform, "terabox");
+
+    result = await postJson(path, { url: TERABOX_URL });
+    assertSuccess(result.res, result.body);
+    assert.equal(result.body.data.originalUrl, TERABOX_URL);
+  }
+
+  let result = await getJson(
+    "/api/download/terabox?url=" + encodeURIComponent("https://terabox.com.evil.com/s/1abc")
+  );
+  assert.equal(result.res.status, 400);
+
+  result = await getJson("/api/download/terabox");
   assert.equal(result.res.status, 400);
   assert.equal(result.body.error.details[0].field, "url");
 });

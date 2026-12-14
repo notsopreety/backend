@@ -34,6 +34,7 @@ Shared memory between **Antigravity** and **Opencode**.
 | `GET, POST /api/download/soundcloud` | Scraper | `routes/download/soundcloud.routes.js`, `controllers/download/soundcloud.controller.js`, `services/download/soundcloud.service.js` | SoundLoadMate (`soundloadmate.org/api/resolve/`) JSON API |
 | `GET, POST /api/download/tiktok` | Scraper | `routes/download/tiktok.routes.js`, `controllers/download/tiktok.controller.js`, `services/download/tiktok.service.js` | ssstik.io (`POST /abc?url=dl`, HTML card) |
 | `GET, POST /api/download/facebook` | Scraper | `routes/download/facebook.routes.js`, `controllers/download/facebook.controller.js`, `services/download/facebook.service.js` | fdown.net (`POST /download.php`, Cap-gated HTML panel) |
+| `GET, POST /api/download/terabox` | Scraper | `routes/download/terabox.routes.js`, `controllers/download/terabox.controller.js`, `services/download/terabox.service.js` | teraboxdownloaders.com (`admin-ajax.php` `terabox_fetch`, WP nonce) |
 | `GET /api/patro`, `/detailed` | Scraper | `routes/patro.routes.js`, `controllers/patro.controller.js`, `services/patro.service.js` | `nepalicalendar.rat32.com` via Cheerio |
 | `GET /api/spotify` | Discovery | `routes/spotify.routes.js` | Lists profile endpoints |
 | `GET /api/spotify/recent` | Profile | `routes/spotify.routes.js`, `controllers/spotify.controller.js`, `services/spotify.service.js` | Stats.fm (`api-v2.stats.fm`) |
@@ -149,3 +150,11 @@ Shared memory between **Antigravity** and **Opencode**.
 - Discovery lists the Facebook endpoint. Cache 5m, strict limiter.
 - Live verified share link `19Y4N7JM44` ("Iraq Lobster", 00:59, HD+SD fbcdn MP4s); `npm test` = 32/32.
 - Production note: endpoint 502'd on Vercel's Node 24 runtime even with correct code — Node 24's OpenSSL ClientHello (no MLKEM768 groups, different sigalgs/extension order) trips fdown's Cloudflare bot fight regardless of fetch/Agent pairing. Fix: `engines.node: 26.x` in `package.json` (prod now v26.15.0, matches local) + service uses npm undici `fetch`+`Agent({allowH2:true})` as a consistent pair. Verified live on `api.samirbadaila.com.np` (title/duration/HD+SD, media range-GET 206).
+
+### 2026-12-14 - OpenCode - TeraBox downloader
+- Reverse engineered `teraboxdownloaders.com` in Chrome + server-side: homepage embeds `terabox_ajax` WP nonce; widget POSTs `action=terabox_fetch` (+`nonce`, `url`) to `wp-admin/admin-ajax.php` and renders `files[]` (`name`, `size`, `quality`, `duration` seconds, `download_url`, `zip_url`, `thumbnail_url`, `stream_urls`, `subtitle_url`, `path`), `folders[]`, `has_more`/`next_page`. Other actions (`terabox_browse`/`terabox_scan`) intentionally not exposed.
+- Added schema (`terabox.com`/`terabox.app`/`1024terabox.com`/`freeterabox.com`/`mirrobox.com`/`nephobox.com`/`tibibox.com` + subdomains, HTTP(S) only), service (fresh nonce per resolve, one cache-busted nonce refresh+retry on "security check" like the site JS, `withRetry` 2×1s, provider error payload -> 404, exhausted transient -> 502), controller, GET/POST + `/download` aliases at `/api/download/terabox`.
+- Response: `platform`, `originalUrl`, `type` (first file), `title`, `totalFiles`, `totalSize`, `thumbnail`, `duration`, `downloadUrl` (first file), `files[]` (`name`, `type`, `extension`, `size`, `quality`, `duration`/`durationSeconds`, `thumbnail`, `downloadUrl`, `streamUrls`, `subtitleUrl`, `zipUrl`, `path`, `folder`), `folders[]`, `hasMore`, `nextPage`.
+- Discovery lists the TeraBox endpoint. Cache 5m, strict limiter.
+- Live verified `1024terabox.com/s/1aoeT4RfIF0ARrYLHjFL0nA` ("...gas ngentot.mp4.mp4", 27.85 MB, 720, 4:09; download_url range-GET 206 video/mp4, stream is HLS m3u8); `npm test` = 35/35.
+- Root listing only: no folder browse/scan or pagination following (`hasMore`/`nextPage`/`folders` surfaced). Bogus shares return the provider's misleading "all API keys reached their limit" error payload, mapped to 404.
