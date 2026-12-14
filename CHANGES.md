@@ -295,7 +295,7 @@ Files touched: `services/imdb/{queries,mappers,service,genres}.js`, `schemas/imd
 - `npm test` = 36/36.
 
 ## 2026-12-14 - OpenCode - Remove IMDb API
-Checkpoint: pending
+Checkpoint: `04366d1`
 Files touched: `routes/imdb.routes.js`, `controllers/imdb.controller.js`, `schemas/imdb.schema.js`, `services/imdb/` (deleted), `routes/index.js`, `test/selfcheck.test.js`, `test/routes.test.js`, `README.md`, `AGENTS.md`, `CHANGES.md`
 
 ### Removed
