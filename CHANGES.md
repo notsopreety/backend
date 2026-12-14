@@ -351,3 +351,6 @@ Files touched: `schemas/download/terabox.schema.js`, `services/download/terabox.
 ### Notes
 - Root listing only — `terabox_browse`/`terabox_scan` (folder paging/recursive scan) not exposed; `hasMore`/`nextPage`/`folders` are surfaced for clients.
 - Live verified share link `1aoeT4RfIF0ARrYLHjFL0nA` (27.85 MB, 720, 4:09; download range-GET 206 `video/mp4`); `npm test` = 35/35.
+
+### Production verification (same day)
+- Deployed commit `2a08d6e` via `vercel --prod`; verified `GET https://api.samirbadaila.com.np/api/download/terabox?url=https://1024terabox.com/s/1aoeT4RfIF0ARrYLHjFL0nA` -> 200 (27.85 MB, 720, 4:09), download range-GET 206 `video/mp4`. `npm test` = 35/35.

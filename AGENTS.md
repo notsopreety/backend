@@ -158,3 +158,4 @@ Shared memory between **Antigravity** and **Opencode**.
 - Discovery lists the TeraBox endpoint. Cache 5m, strict limiter.
 - Live verified `1024terabox.com/s/1aoeT4RfIF0ARrYLHjFL0nA` ("...gas ngentot.mp4.mp4", 27.85 MB, 720, 4:09; download_url range-GET 206 video/mp4, stream is HLS m3u8); `npm test` = 35/35.
 - Root listing only: no folder browse/scan or pagination following (`hasMore`/`nextPage`/`folders` surfaced). Bogus shares return the provider's misleading "all API keys reached their limit" error payload, mapped to 404.
+- Production verified live on `api.samirbadaila.com.np` (Node 26): sample link returns 200 in ~2s, download range-GET 206 `video/mp4`. Commit `2a08d6e`.
