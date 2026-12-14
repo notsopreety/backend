@@ -32,6 +32,7 @@ Shared memory between **Antigravity** and **Opencode**.
 | `GET, POST /api/download/pinterest` | Scraper | `routes/download/pinterest.routes.js`, `controllers/download/pinterest.controller.js`, `services/download/pinterest.service.js` | PinsDownload (`pinsdownload.org`) via Cheerio |
 | `GET, POST /api/download/instagram` | Scraper | `routes/download/instagram.routes.js`, `controllers/download/instagram.controller.js`, `services/download/instagram.service.js` | InstaVideoDL (`instavideodl.com/api/resolve`) JSON API |
 | `GET, POST /api/download/soundcloud` | Scraper | `routes/download/soundcloud.routes.js`, `controllers/download/soundcloud.controller.js`, `services/download/soundcloud.service.js` | SoundLoadMate (`soundloadmate.org/api/resolve/`) JSON API |
+| `GET /api/imdb/title/:id` | Metadata | `routes/imdb.routes.js`, `controllers/imdb.controller.js`, `services/imdb.service.js` | IMDb GraphQL (`api.graphql.imdb.com`) |
 | `GET /api/patro`, `/detailed` | Scraper | `routes/patro.routes.js`, `controllers/patro.controller.js`, `services/patro.service.js` | `nepalicalendar.rat32.com` via Cheerio |
 | `GET /api/spotify` | Discovery | `routes/spotify.routes.js` | Lists profile endpoints |
 | `GET /api/spotify/recent` | Profile | `routes/spotify.routes.js`, `controllers/spotify.controller.js`, `services/spotify.service.js` | Stats.fm (`api-v2.stats.fm`) |
@@ -123,3 +124,10 @@ Shared memory between **Antigravity** and **Opencode**.
 - Added schema (soundcloud.com subdomains + `snd.sc`, HTTP(S) only), service (`POST` with `withRetry`, maps errors, resolves provider-relative URLs), controller, and GET/POST + `/download` aliases at `/api/download/soundcloud`.
 - Moved millisecond formatting to shared `utils/formatDuration.js` (also used by `services/spotify.service.js`).
 - Added schema/service/route tests; live verified the user's track (`cry on cue please`, 3:38, audio/mp4 200); `npm test` = 26/26.
+
+### 2026-12-14 - OpenCode - IMDb title details API
+- Reverse engineered IMDb's own web GraphQL endpoint (`https://api.graphql.imdb.com/`) in Chrome: the public site calls it with `x-imdb-client-name: imdb-web-next`, origin/referer, and locale headers. Direct HTML/Next.js data endpoints hit an AWS WAF challenge, so the API is the stable server-side path.
+- Added `GET /api/imdb/title/:id` (`tt\\d{7,10}` only) -> schema -> controller -> `services/imdb.service.js`. One GraphQL query returns core metadata, ratings, genres, plot, poster/gallery/localized posters, cast (30 with characters), principal credits (director/writer/stars), companies, countries/languages, keywords, box office, awards summary, technical specs, similar titles, trivia/goofs/quotes/FAQs/soundtrack, AKAs, filming locations, and series episodes (first 100).
+- Cached 5m, strict limiter, `withRetry`; GraphQL errors -> 502, missing title -> 404.
+- Live verified `tt1375666` (Inception) and `tt0903747` (Breaking Bad, 62 episodes); `npm test` = 29/29.
+- Legal note: IMDb's API response states public/commercial use of its data is not allowed; using this on a commercial movie site is the operator's risk. TMDB is the usual licensed alternative.

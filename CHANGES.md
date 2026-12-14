@@ -257,3 +257,20 @@ Files touched: `schemas/download/soundcloud.schema.js`, `services/download/sound
 - Profiles/sets return provider `502 UPSTREAM_UNAVAILABLE`; surfaced as a 502 (retryable), not silently mapped to a track.
 - Live verified `https://soundcloud.com/boljani/cryoncueplease` -> `cry on cue please` / JANI / 3:38; media URL returned 200 `audio/mp4`.
 - `npm test` = 26/26.
+
+## 2026-12-14 - OpenCode - IMDb title details API
+Checkpoint: `f151e36`
+Files touched: `schemas/imdb.schema.js`, `services/imdb.service.js`, `controllers/imdb.controller.js`, `routes/imdb.routes.js` (all new), `routes/index.js`, `test/selfcheck.test.js`, `test/routes.test.js`, `README.md`, `AGENTS.md`, `CHANGES.md`
+
+### Added
+- `GET /api/imdb/title/:id` (`tt\d{7,10}` only) -> schema -> controller -> `services/imdb.service.js`.
+- Mirrors the IMDb web app's own GraphQL call (`https://api.graphql.imdb.com/`) with `x-imdb-client-name: imdb-web-next` plus origin/referer/locale headers. One query fetches everything in a single round trip.
+- Response sections: `source`/`id`/`url`, `title`/`originalTitle`, `type` (flags), `isAdult`, `year`/`endYear`/`releaseDate`, `runtime`, `certificate`, `rating` (score, votes, rank, popularity, rank change), `genres`, `plot`, `poster`, `images`, `posters` (localized), `countries`, `languages`, `keywords`, `credits` (30 with characters), `principalCredits`, `companies`, `technical` (aspect ratios/color/sound), `boxOffice` (budget, domestic, worldwide, opening weekend), `awards`, `similarTitles` (12), `trivia`, `goofs`, `quotes`, `faqs`, `soundtrack`, `akas`, `filmingLocations`, `episodes` (seasons + first 100 episodes).
+- Discovery `GET /api/imdb` lists the title endpoint; cache 5m, strict limiter, `withRetry`; GraphQL errors -> 502, unknown/missing title -> 404.
+
+### Notes
+- IMDb's HTML and `_next/data` endpoints sit behind an AWS WAF challenge from the server; the documented public GraphQL endpoint is the only stable server-side path.
+- Live verified `tt1375666` (Inception, 30 cast, 533 images, ~39 KB) and `tt0903747` (Breaking Bad, 5 seasons, 62 episodes, ~44 KB).
+- Limits: cast/companies capped at 30, images/posters 24, keywords 50, trivia/goofs/quotes/FAQs/soundtrack 10 each (totals returned), series episodes first 100. Full pages would need extra paged endpoints.
+- Legal: IMDb's API response states public/commercial use of its data is not allowed; shipping this on a public movie site is the operator's risk. TMDB is the licensed alternative.
+- `npm test` = 29/29.

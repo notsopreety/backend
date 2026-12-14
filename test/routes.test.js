@@ -16,6 +16,7 @@ const spotifyDownloadService = require("../services/download/spotify.service");
 const pinterestService = require("../services/download/pinterest.service");
 const instagramService = require("../services/download/instagram.service");
 const soundcloudService = require("../services/download/soundcloud.service");
+const imdbService = require("../services/imdb.service");
 const patroService = require("../services/patro.service");
 const spotifyProfileService = require("../services/spotify.service");
 
@@ -49,6 +50,12 @@ const soundcloudStub = async (url) => ({
   originalUrl: url,
   title: "Stub Track",
 });
+const imdbStub = async (id) => ({
+  source: "imdb",
+  id,
+  title: "Stub Title",
+  url: `https://www.imdb.com/title/${id}/`,
+});
 
 before(async () => {
   aiService.chat = async ({ prompt }) => ({ prompt, response: "stub", model: "stub" });
@@ -56,6 +63,7 @@ before(async () => {
   pinterestService.fetchPin = pinterestStub;
   instagramService.fetchMedia = instagramStub;
   soundcloudService.fetchTrack = soundcloudStub;
+  imdbService.getTitle = imdbStub;
   patroService.getDetailedCalendar = async () => ({
     miti: { gatey: "1", mahina: "Test", baar: "Sunday", barsa: "2083" },
     isHoliday: false,
@@ -276,6 +284,20 @@ test("SoundCloud download routes work for GET/POST and aliases", async () => {
   result = await getJson("/api/download/soundcloud");
   assert.equal(result.res.status, 400);
   assert.equal(result.body.error.details[0].field, "url");
+});
+
+test("IMDb title route returns title details for a valid ID", async () => {
+  let result = await getJson("/api/imdb/title/tt1375666");
+  assertSuccess(result.res, result.body);
+  assert.equal(result.body.data.id, "tt1375666");
+  assert.equal(result.body.data.title, "Stub Title");
+
+  result = await getJson("/api/imdb/title/nm0000138");
+  assert.equal(result.res.status, 400);
+  assert.equal(result.body.error.details[0].field, "id");
+
+  result = await getJson("/api/imdb/title/tt12");
+  assert.equal(result.res.status, 400);
 });
 
 test("Patro routes return the calendar payload", async () => {

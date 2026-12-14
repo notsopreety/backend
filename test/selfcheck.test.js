@@ -13,6 +13,8 @@ const { spotifyDownloadSchema } = require("../schemas/download/spotify.schema");
 const { pinterestDownloadSchema } = require("../schemas/download/pinterest.schema");
 const { instagramDownloadSchema } = require("../schemas/download/instagram.schema");
 const { soundcloudDownloadSchema } = require("../schemas/download/soundcloud.schema");
+const { imdbTitleParamsSchema } = require("../schemas/imdb.schema");
+const imdbService = require("../services/imdb.service");
 const { aiChatQuerySchema, aiChatBodySchema } = require("../schemas/ai.schema");
 
 test("download schemas allow only real provider hosts", () => {
@@ -81,6 +83,176 @@ test("SoundCloud download schema allows only SoundCloud hosts", () => {
     "ftp://soundcloud.com/a/b",
   ]) {
     assert.equal(soundcloudDownloadSchema.safeParse({ url }).success, false, url);
+  }
+});
+
+test("IMDb title schema accepts only tt IDs", () => {
+  for (const id of ["tt1375666", "tt0903747", "TT1375666"]) {
+    assert.equal(imdbTitleParamsSchema.safeParse({ id }).success, true, id);
+  }
+  for (const id of ["nm0000138", "1375666", "tt12", "tt12345678901", "../tt1375666"]) {
+    assert.equal(imdbTitleParamsSchema.safeParse({ id }).success, false, id);
+  }
+});
+
+test("IMDb title normalization keeps all detail sections", async () => {
+  const httpClient = require("../utils/httpClient");
+  const originalPost = httpClient.post;
+  const sample = {
+    id: "tt1375666",
+    titleText: { text: "Inception" },
+    originalTitleText: { text: "Inception" },
+    titleType: {
+      id: "movie",
+      text: "Movie",
+      isSeries: false,
+      isEpisode: false,
+      canHaveEpisodes: false,
+    },
+    isAdult: false,
+    releaseYear: { year: 2010, endYear: null },
+    releaseDate: { year: 2010, month: 7, day: 16, country: { text: "United States" } },
+    runtime: { seconds: 8880, displayableProperty: { value: { plainText: "2h 28m" } } },
+    certificate: { rating: "PG-13" },
+    ratingsSummary: { aggregateRating: 8.8, voteCount: 2897941, topRanking: { rank: 13 } },
+    meterRanking: { currentRank: 146, rankChange: { changeDirection: "DOWN", difference: 33 } },
+    genres: { genres: [{ id: "Adventure", text: "Adventure" }] },
+    plot: { plotText: { plainText: "Dreams." } },
+    primaryImage: {
+      id: "rm1",
+      url: "https://img/p.jpg",
+      width: 700,
+      height: 1037,
+      caption: { plainText: "cap" },
+    },
+    images: {
+      total: 533,
+      edges: [{ node: { id: "rm2", url: "https://img/g.jpg", width: 10, height: 20 } }],
+    },
+    primaryImages: {
+      total: 18,
+      edges: [{ node: { id: "DE##rm3", image: { url: "https://img/de.jpg", width: 450, height: 658 } } }],
+    },
+    countriesOfOrigin: { countries: [{ id: "US", text: "United States" }] },
+    spokenLanguages: { spokenLanguages: [{ id: "en", text: "English" }] },
+    keywords: { total: 462, edges: [{ node: { text: "dream" } }] },
+    credits: {
+      total: 2,
+      edges: [
+        {
+          node: {
+            name: {
+              id: "nm1",
+              nameText: { text: "Leonardo DiCaprio" },
+              primaryImage: { url: "https://img/a.jpg" },
+            },
+            category: { id: "actor", text: "Actor" },
+            characters: [{ name: "Cobb" }],
+          },
+        },
+      ],
+    },
+    principalCreditsV2: [
+      {
+        grouping: { text: "Director" },
+        totalCredits: 1,
+        credits: [{ name: { id: "nm2", nameText: { text: "Christopher Nolan" } } }],
+      },
+    ],
+    companyCredits: {
+      total: 1,
+      edges: [
+        {
+          node: {
+            company: { id: "co1", companyText: { text: "Warner Bros." } },
+            category: { id: "production", text: "Production Companies" },
+          },
+        },
+      ],
+    },
+    technicalSpecifications: {
+      aspectRatios: { items: [{ aspectRatio: "2.39 : 1" }] },
+      colorations: { items: [{ text: "Color" }] },
+      soundMixes: { items: [{ text: "Dolby Digital" }] },
+    },
+    productionBudget: { budget: { amount: 160000000, currency: "USD" } },
+    domesticGross: { total: { amount: 292587330, currency: "USD" } },
+    worldwideGross: { total: { amount: 863656719, currency: "USD" } },
+    openingWeekendGross: {
+      gross: { total: { amount: 62785337, currency: "USD" } },
+      weekendEndDate: "2010-07-18",
+    },
+    prestigiousAwardSummary: { award: { text: "Oscar" }, wins: 4, nominations: 4 },
+    moreLikeThisTitles: {
+      edges: [
+        {
+          node: {
+            id: "tt0816692",
+            titleText: { text: "Interstellar" },
+            originalTitleText: { text: "Interstellar" },
+            titleType: { id: "movie", text: "Movie" },
+            releaseYear: { year: 2014 },
+            ratingsSummary: { aggregateRating: 8.7, voteCount: 1 },
+            primaryImage: { url: "https://img/i.jpg" },
+            titleGenres: { genres: [{ genre: { text: "Adventure" } }] },
+          },
+        },
+      ],
+    },
+    trivia: { total: 1, edges: [{ node: { text: { plainText: "Trivia" } } }] },
+    goofs: {
+      total: 1,
+      edges: [{ node: { text: { plainText: "Goof" }, category: { text: "Continuity" } } }],
+    },
+    quotes: { total: 1, edges: [{ node: { lines: [{ text: "Line" }, { text: null }] } }] },
+    faqs: {
+      total: 1,
+      edges: [{ node: { question: { plainText: "Q?" }, answer: { plainText: "A." } } }],
+    },
+    soundtrack: {
+      total: 1,
+      edges: [{ node: { text: "Song", comments: [{ plainText: "Music by X" }] } }],
+    },
+    akas: { total: 1, edges: [{ node: { text: "El origen" } }] },
+    filmingLocations: { total: 1, edges: [{ node: { text: "Paris, France" } }] },
+    episodes: null,
+  };
+
+  try {
+    httpClient.post = async () => ({ data: { data: { title: sample } } });
+    const data = await imdbService.getTitle("tt1375666");
+
+    assert.equal(data.url, "https://www.imdb.com/title/tt1375666/");
+    assert.equal(data.title, "Inception");
+    assert.equal(data.type.name, "Movie");
+    assert.equal(data.releaseDate.date, "2010-07-16");
+    assert.equal(data.runtime.display, "2h 28m");
+    assert.equal(data.rating.score, 8.8);
+    assert.equal(data.poster.url, "https://img/p.jpg");
+    assert.equal(data.images.total, 533);
+    assert.equal(data.posters.items[0].url, "https://img/de.jpg");
+    assert.deepEqual(data.genres, ["Adventure"]);
+    assert.equal(data.credits.items[0].characters[0], "Cobb");
+    assert.equal(data.principalCredits[0].people[0].name, "Christopher Nolan");
+    assert.equal(data.companies.items[0].name, "Warner Bros.");
+    assert.equal(data.boxOffice.worldwide.amount, 863656719);
+    assert.equal(data.boxOffice.openingWeekend.weekendEndDate, "2010-07-18");
+    assert.deepEqual(data.awards, { award: "Oscar", wins: 4, nominations: 4 });
+    assert.equal(data.similarTitles[0].title, "Interstellar");
+    assert.equal(data.goofs.items[0].category, "Continuity");
+    assert.deepEqual(data.quotes.items[0], ["Line"]);
+    assert.equal(data.faqs.items[0].answer, "A.");
+    assert.equal(data.soundtrack.items[0].comments[0], "Music by X");
+    assert.equal(data.akas.items[0], "El origen");
+    assert.equal(data.episodes, null);
+
+    httpClient.post = async () => ({ data: { errors: [{ message: "upstream" }] } });
+    await assert.rejects(imdbService.getTitle("tt1375666"), /could not return/);
+
+    httpClient.post = async () => ({ data: { data: { title: null } } });
+    await assert.rejects(imdbService.getTitle("tt1375666"), /was not found/);
+  } finally {
+    httpClient.post = originalPost;
   }
 });
 
