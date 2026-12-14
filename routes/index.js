@@ -74,6 +74,19 @@ router.get("/", (req, res) => {
   });
 });
 
+// Download hub discovery: GET /api/download
+router.get("/download", (req, res) => {
+  return ApiResponse.success(res, {
+    message: "Download routes",
+    data: {
+      endpoints: [
+        `${env.API_PREFIX}/download/spotify`,
+        `${env.API_PREFIX}/download/pinterest`,
+      ],
+    },
+  });
+});
+
 module.exports = {
   apiRouter: router,
   registeredRoutes,

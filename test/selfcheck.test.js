@@ -128,6 +128,11 @@ test("HTTP contract and AI model allowlist", async (t) => {
   res = await get("/api/spotify");
   assert.equal(res.status, 200);
 
+  res = await get("/api/download");
+  assert.equal(res.status, 200);
+  const downloadIndex = await res.json();
+  assert.ok(downloadIndex.data.endpoints.includes("/api/download/spotify"));
+
   res = await get("/api/nope");
   assert.equal(res.status, 404);
 });
