@@ -16,8 +16,8 @@ const { soundcloudDownloadSchema } = require("../schemas/download/soundcloud.sch
 const { tiktokDownloadSchema } = require("../schemas/download/tiktok.schema");
 const { facebookDownloadSchema } = require("../schemas/download/facebook.schema");
 const { teraboxDownloadSchema } = require("../schemas/download/terabox.schema");
-const { malnewsPageSchema, malnewsIdSchema } = require("../schemas/malnews.schema");
 const { aiChatQuerySchema, aiChatBodySchema } = require("../schemas/ai.schema");
+const { malNewsListSchema, malNewsIdSchema } = require("../schemas/malnews.schema");
 
 test("download schemas allow only real provider hosts", () => {
   for (const url of ["https://open.spotify.com/track/x", "https://spotify.link/x", "http://spotify.com/track/x"]) {
@@ -127,27 +127,6 @@ test("Facebook download schema allows only Facebook hosts", () => {
     "ftp://facebook.com/x",
   ]) {
     assert.equal(facebookDownloadSchema.safeParse({ url }).success, false, url);
-  }
-});
-
-test("MAL news page schema allows valid page numbers", () => {
-  for (const page of [1, 2, 3, 10, 50]) {
-    assert.equal(malnewsPageSchema.safeParse({ page }).success, true, `page=${page}`);
-  }
-  // undefined (not provided) should fail validation; controller defaults to 1
-  assert.equal(malnewsPageSchema.safeParse({ page: undefined }).success, false, "page=undefined");
-  // 0, negative, float, string, null should all fail
-  for (const page of [0, -1, 1.5, "abc", null]) {
-    assert.equal(malnewsPageSchema.safeParse({ page }).success, false, `page=${page}`);
-  }
-});
-
-test("MAL news ID schema allows valid numeric IDs", () => {
-  for (const id of ["1", "75076478", "123456"]) {
-    assert.equal(malnewsIdSchema.safeParse({ id }).success, true, `id=${id}`);
-  }
-  for (const id of ["abc", "-1", "1.5", "", undefined, null]) {
-    assert.equal(malnewsIdSchema.safeParse({ id }).success, false, `id=${id}`);
   }
 });
 
@@ -584,6 +563,96 @@ test("AI history strings are item-validated", () => {
   assert.equal(aiChatBodySchema.safeParse({ prompt: "hi", history: badRole }).success, false);
   assert.deepEqual(aiChatQuerySchema.parse({ prompt: "hi" }).history, []);
   assert.deepEqual(aiChatBodySchema.parse({ prompt: "hi" }).history, []);
+});
+
+test("MyAnimeList news schemas validate page and id", () => {
+  // Lenient: any input is coerced to a positive page (>= 1), defaulting to 1
+  for (const page of ["1", "2", "100", "  3  ", "0", "-1", "abc", "1.5"]) {
+    assert.equal(malNewsListSchema.safeParse({ page }).success, true, page);
+    assert.ok(malNewsListSchema.parse({ page }).page >= 1, page);
+  }
+  // Defaults to page 1 when omitted
+  assert.deepEqual(malNewsListSchema.parse({}).page, 1);
+
+  for (const id of ["75076478", "123"]) {
+    assert.equal(malNewsIdSchema.safeParse({ id }).success, true, id);
+  }
+  for (const id of ["", "abc", "75076478x", "news/75076478", "0"]) {
+    assert.equal(malNewsIdSchema.safeParse({ id }).success, false, id);
+  }
+});
+
+test("MyAnimeList news service parses list and article HTML", async () => {
+  const httpClient = require("../utils/httpClient");
+  const malnewsService = require("../services/malnews.service");
+  const originalGet = httpClient.get;
+
+  const listHtml = `
+    <div class="news-unit clearfix rect">
+      <div class="title"><a href="/news/75076478">'Sudachi no Maoujou' Reveals Additional Cast</a></div>
+      <a class="image-link"><img src="//cdn.myanimelist.net/images/anime/1.jpg"></a>
+      <div class="text">The official website revealed additional cast members.</div>
+      <div class="info di-ib">2 hours ago by <a href="/profile/Safuan12616">Safuan12616</a> | News</div>
+    </div>
+    <div class="news-unit clearfix rect">
+      <div class="title"><a href="/news/75076477">Another News Title</a></div>
+      <div class="text">Some summary text.</div>
+      <div class="info di-ib">5 hours ago by <a href="/profile/UserTwo">UserTwo</a> | News</div>
+    </div>
+  `;
+
+  const articleHtml = `
+    <div class="news-container"><h1 class="title"><a>'Sudachi no Maoujou' Reveals Additional Cast</a></h1></div>
+    <div class="news-info-block"><div class="information">2 hours ago by <a href="/profile/Safuan12616">Safuan12616</a> | News</div></div>
+    <div class="content"><img class="userimg" src="//cdn.myanimelist.net/images/anime/1.jpg">
+      <p>The full article content here.</p>
+      <a href="/anime/123">Related anime</a>
+      <div class="sns-unit">share buttons</div>
+    </div>
+  `;
+
+  httpClient.get = async (url) => {
+    if (String(url).includes("/news/75076478")) return { data: articleHtml };
+    return { data: listHtml };
+  };
+
+  try {
+    const list = await malnewsService.fetchList(1);
+    assert.equal(list.items.length, 2);
+    assert.equal(list.items[0].id, "75076478");
+    assert.equal(list.items[0].title, "'Sudachi no Maoujou' Reveals Additional Cast");
+    assert.equal(list.items[0].link, "https://myanimelist.net/news/75076478");
+    assert.equal(list.items[0].image, "https://cdn.myanimelist.net/images/anime/1.jpg");
+    assert.equal(list.items[0].text, "The official website revealed additional cast members.");
+    assert.equal(list.items[0].time, "2 hours ago");
+    assert.equal(list.items[0].author, "Safuan12616");
+    assert.equal(list.pagination.current_page, 1);
+    assert.equal(list.pagination.max_page, 100);
+
+    const article = await malnewsService.fetchArticle("75076478");
+    assert.equal(article.id, "75076478");
+    assert.equal(article.title, "'Sudachi no Maoujou' Reveals Additional Cast");
+    assert.equal(article.author, "Safuan12616");
+    assert.equal(article.time, "2 hours ago");
+    assert.equal(article.image, "https://cdn.myanimelist.net/images/anime/1.jpg");
+    assert.equal(article.content_type, "html");
+    assert.ok(article.content.includes("The full article content here."));
+    assert.ok(article.content.includes('href="https://myanimelist.net/anime/123"'));
+    assert.ok(!article.content.includes("sns-unit"));
+
+    // Markdown variant converts HTML content to markdown
+    const articleMd = await malnewsService.fetchArticle("75076478", { markdown: true });
+    assert.equal(articleMd.content_type, "markdown");
+    assert.ok(articleMd.content.includes("[Related anime](https://myanimelist.net/anime/123)"));
+    assert.ok(!articleMd.content.includes("<p>"));
+    assert.ok(!articleMd.content.includes("sns-unit"));
+
+    // Non-existent article -> 404
+    httpClient.get = async () => ({ data: "<html><body>not found</body></html>" });
+    await assert.rejects(malnewsService.fetchArticle("00000000"), /No MyAnimeList news article/);
+  } finally {
+    httpClient.get = originalGet;
+  }
 });
 
 test("validate replaces sanitized query even on an Express-style getter", () => {

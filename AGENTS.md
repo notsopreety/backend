@@ -35,6 +35,7 @@ Shared memory between **Antigravity** and **Opencode**.
 | `GET, POST /api/download/tiktok` | Scraper | `routes/download/tiktok.routes.js`, `controllers/download/tiktok.controller.js`, `services/download/tiktok.service.js` | ssstik.io (`POST /abc?url=dl`, HTML card) |
 | `GET, POST /api/download/facebook` | Scraper | `routes/download/facebook.routes.js`, `controllers/download/facebook.controller.js`, `services/download/facebook.service.js` | fdown.net (`POST /download.php`, Cap-gated HTML panel) |
 | `GET, POST /api/download/terabox` | Scraper | `routes/download/terabox.routes.js`, `controllers/download/terabox.controller.js`, `services/download/terabox.service.js` | teraboxdownloaders.com (`admin-ajax.php` `terabox_fetch`, WP nonce) |
+| `GET /api/malnews` | Scraper | `routes/malnews.routes.js`, `controllers/malnews.controller.js`, `services/malnews.service.js` | myanimelist.net/news (Cheerio, axios) |
 | `GET /api/patro`, `/detailed` | Scraper | `routes/patro.routes.js`, `controllers/patro.controller.js`, `services/patro.service.js` | `nepalicalendar.rat32.com` via Cheerio |
 | `GET /api/spotify` | Discovery | `routes/spotify.routes.js` | Lists profile endpoints |
 | `GET /api/spotify/recent` | Profile | `routes/spotify.routes.js`, `controllers/spotify.controller.js`, `services/spotify.service.js` | Stats.fm (`api-v2.stats.fm`) |
@@ -160,22 +161,11 @@ Shared memory between **Antigravity** and **Opencode**.
 - Root listing only: no folder browse/scan or pagination following (`hasMore`/`nextPage`/`folders` surfaced). Bogus shares return the provider's misleading "all API keys reached their limit" error payload, mapped to 404.
 - Production verified live on `api.samirbadaila.com.np` (Node 26): sample link returns 200 in ~2s, download range-GET 206 `video/mp4`. Commit `2a08d6e`.
 
-### 2026-12-21 - OpenCode - MyAnimeLIST news API
-- Reverse engineered `myanimelist.net/news`: WordPress site with `.news-unit` containers
-  containing title, link, image, text summary, time, author, tags; pagination via `?p=<page>`
-  (40 units per page); single article fetch by ID at `/api/malnews/:id`.
-- Schema allowlists `animenews.mylist.net` and `myanimelist.net` subdomains + paths,
-  rejects lookalikes and non-HTTP(S). Discovery lists `/api/malnews`; cache 5m; strict limiter.
-- Response: `platform`, `data` (`data.articles[]` with `id`, `title`, `link`, `image`, `text`, `time`,
-  `author`, `tags`), `pagination` (`current_page`, `has_next`, `next_page`, `prev_page`, `first_page`,
-  `last_page`); single article: `platform`, `id`, `title`, `author`, `time`, `image`, `content`,
-  `content_type`, `tags`, `related_news`.
-- Endpoints: `GET /api/malnews?page=<n>` (paginated listing), `GET /api/malnews/:id` (single article).
-- `npm test` = 38/38; committed `a23543e`; deployed via `vercel --prod` (`a23543e` → `backend-oh7a8or11`).
-- Note: Production 502 observed on first deploy — myanimelist.net appears to block requests
-  from the production IP with 403, similar in class to the Facebook fdown Cloudflare issue.
-  Local verification works perfectly; production fix may require undici fetch+Agent pair or
-  IP-level allowlisting.
-
-### Default page 1 behaviour
-- `GET /api/malnews` (without `?page=`) defaults to page 1. The Zod schema validates the `page` query param as a required integer ≥1; when omitted the controller catches the validation failure and defaults to page 1 silently.
+### 2026-12-21 - OpenCode - MyAnimeList news (`/api/malnews`, not download category)
+- Ported `notsopreety/malnews-scraper` scraper for `https://myanimelist.net/news` into the API, mounted like `/api/ai` (not `/api/download`).
+- `GET /api/malnews` (`?page=N`, defaults to 1) → paginated news listing (`items[]`, `pagination`).
+- `GET /api/malnews/:id` → single article (`title`, `author`, `time`, `image`, `content`).
+- `GET /api/malnews/:id?type=md` → article content converted to markdown (`content_type: markdown`) via a small dependency-free HTML→markdown converter.
+- Schema: `malNewsListSchema` (page coerced to >=1, default 1), `malNewsIdSchema` (positive numeric id). Cache 1m (short preset), strict limiter.
+- Time parsing handles both layouts: list `"TIME by AUTHOR"` and article `"by AUTHORTIME | COMMENTS"`.
+- Live verified page 2 (20 items, time "Dec 18, 2:06 AM") + article (time no longer null) + markdown variant against real myanimelist.net; `npm test` = 38/38.

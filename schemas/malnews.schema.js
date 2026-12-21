@@ -1,20 +1,29 @@
 const { z } = require("zod");
 
-const malnewsPageSchema = z.object({
+// MyAnimeList news list endpoint: optional page number
+const malNewsListSchema = z.object({
   page: z
-    .coerce.number({ error: "Page must be a number" })
-    .int("Page must be an integer")
-    .min(1, "Page must be at least 1"),
+    .string()
+    .optional()
+    .default("1")
+    .transform((val) => {
+      const n = Number(val);
+      return Number.isFinite(n) && n > 0 ? Math.floor(n) : 1;
+    }),
 });
 
-const malnewsIdSchema = z.object({
+// MyAnimeList news article endpoint: numeric news id in the path
+const malNewsIdSchema = z.object({
   id: z
-    .string({ error: "News ID is required" })
+    .string({ error: "Parameter 'id' is required" })
     .trim()
-    .regex(/^\d+$/, "News ID must be a numeric string"),
+    .min(1, "News ID cannot be empty")
+    .refine((val) => /^\d+$/.test(val) && Number(val) > 0, {
+      message: "News ID must be a positive numeric MyAnimeList news ID",
+    }),
 });
 
 module.exports = {
-  malnewsPageSchema,
-  malnewsIdSchema,
+  malNewsListSchema,
+  malNewsIdSchema,
 };

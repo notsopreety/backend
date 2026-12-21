@@ -355,21 +355,16 @@ Files touched: `schemas/download/terabox.schema.js`, `services/download/terabox.
 ### Production verification (same day)
 - Deployed commit `2a08d6e` via `vercel --prod`; verified `GET https://api.samirbadaila.com.np/api/download/terabox?url=https://1024terabox.com/s/1aoeT4RfIF0ARrYLHjFL0nA` -> 200 (27.85 MB, 720, 4:09), download range-GET 206 `video/mp4`. `npm test` = 35/35.
 
-## 2026-12-21 - OpenCode - MyAnimeLIST news API
-- Added `GET|GET /api/malnews/:id` backed by myanimelist.net/news: reads the WordPress
-  news listing page (`?p=<page>`) and parses `.news-unit` containers with Cheerio.
-- Nonce/anti-bot handling: uses enhanced headers (Referer, sec-ch-ua) to minimize
-  Cloudflare bot-fight rejections; production may need undici fetch+Agent pair
-  (same class of fix as Facebook downloader) or IP allowlisting.
-- Schema allowlists `animenews.mylist.net`/`myanimelist.net` + subdomains, HTTP(S) only.
-  Rejects lookalikes. Discovery lists `/api/malnews`; cache 5m; strict limiter.
-- Response: `platform`, `data` (`articles[]` + `pagination`), single article
-  (`platform`, `id`, `title`, `author`, `time`, `image`, `content`, `content_type`, `tags`,
-  `related_news`).
-- Endpoints: `GET /api/malnews?page=<n>` (paginated listing), `GET /api/malnews/:id`
-  (single article). `npm test` = 38/38.
+## 2026-12-21 - OpenCode - MyAnimeList news (`/api/malnews`, not download category)
+Files touched: `schemas/malnews.schema.js`, `services/malnews.service.js`, `controllers/malnews.controller.js`, `routes/malnews.routes.js` (all new), `routes/index.js`, `test/selfcheck.test.js`, `test/routes.test.js`, `README.md`, `AGENTS.md`, `CHANGES.md`
 
-## 2026-12-21 - OpenCode - MyAnimeLIST news API (default page 1)
-- `GET /api/malnews?page=<n>` defaults to page 1 when no `page` query param is provided. The schema validates `page` as a required integer; validation failure falls back to page 1.
-- Response format consistent with other download endpoints: `{ success, message, data: { data: [...], pagination: {...}, platform: "malnews" } }`.
-- `npm test` = 38/38.
+### Added
+- Ported `notsopreety/malnews-scraper` for `https://myanimelist.net/news`, mounted like `/api/ai` (NOT `/api/download`).
+- `GET /api/malnews` (`?page=N`, defaults to 1) → paginated listing (`items[]`, `pagination`).
+- `GET /api/malnews/:id` → single article (`title`, `author`, `time`, `image`, `content`).
+- `GET /api/malnews/:id?type=md` → article content as markdown (`content_type: markdown`) via dependency-free HTML→markdown converter.
+- Schema: `malNewsListSchema` (page coerced >=1, default 1), `malNewsIdSchema` (positive numeric id). Cache 1m (short preset), strict limiter.
+- Time parsing handles both layouts: list `"TIME by AUTHOR"` and article `"by AUTHORTIME | COMMENTS"`.
+
+### Notes
+- Live verified against real myanimelist.net: page 2 (20 items, time "Dec 18, 2:06 AM"), article time no longer null, markdown variant works; `npm test` = 38/38.

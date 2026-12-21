@@ -19,9 +19,9 @@ const soundcloudService = require("../services/download/soundcloud.service");
 const tiktokService = require("../services/download/tiktok.service");
 const facebookService = require("../services/download/facebook.service");
 const teraboxService = require("../services/download/terabox.service");
+const malnewsService = require("../services/malnews.service");
 const patroService = require("../services/patro.service");
 const spotifyProfileService = require("../services/spotify.service");
-const malnewsService = require("../services/download/malnews.service");
 
 const SPOTIFY_URL = "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC";
 const PINTEREST_URL = "https://pin.it/abc123";
@@ -30,7 +30,6 @@ const SOUNDCLOUD_URL = "https://soundcloud.com/boljani/cryoncueplease";
 const TIKTOK_URL = "https://www.tiktok.com/@only_editz63/video/7715698835703745799";
 const FACEBOOK_URL = "https://www.facebook.com/share/r/19Y4N7JM44/";
 const TERABOX_URL = "https://1024terabox.com/s/1aoeT4RfIF0ARrYLHjFL0nA";
-const MALNEWS_URL = "https://myanimelist.net/news";
 
 let server;
 let base;
@@ -85,6 +84,19 @@ before(async () => {
   tiktokService.fetchMedia = tiktokStub;
   facebookService.fetchMedia = facebookStub;
   teraboxService.fetchMedia = teraboxStub;
+  malnewsService.fetchList = async (page) => ({
+    items: [{ id: "75076478", title: "Stub News", link: "https://myanimelist.net/news/75076478" }],
+    pagination: { current_page: page, has_next: true, next_page: 2, max_page: 100 },
+  });
+  malnewsService.fetchArticle = async (id, { markdown } = {}) => ({
+    id,
+    title: "Stub Article",
+    author: "Stub Author",
+    time: "1 hour ago",
+    image: null,
+    content: markdown ? "# Stub Article\n\nstub content" : "<p>stub content</p>",
+    content_type: markdown ? "markdown" : "html",
+  });
   patroService.getDetailedCalendar = async () => ({
     miti: { gatey: "1", mahina: "Test", baar: "Sunday", barsa: "2083" },
     isHoliday: false,
@@ -164,7 +176,6 @@ test("discovery, static root, health, and catalogs respond", async () => {
     "/api/download/tiktok",
     "/api/download/facebook",
     "/api/download/terabox",
-    "/api/malnews",
   ]);
 
   result = await getJson("/api/health");
@@ -383,40 +394,37 @@ test("TeraBox download routes work for GET/POST and aliases", async () => {
   assert.equal(result.body.error.details[0].field, "url");
 });
 
-test("MALnews download routes work for GET and pagination", async () => {
-  // Test page 1
-  let result = await getJson("/api/malnews?page=1");
+test("MyAnimeList news routes return list and article", async () => {
+  // Overview defaults to page 1
+  let result = await getJson("/api/malnews");
   assertSuccess(result.res, result.body);
-  assert.equal(result.body.data.platform, "malnews");
-  assert.ok(Array.isArray(result.body.data.data));
-  assert.ok(result.body.data.pagination.has_next || result.body.data.data.length < 40);
+  assert.equal(result.body.data.items.length, 1);
+  assert.equal(result.body.data.items[0].title, "Stub News");
+  assert.equal(result.body.data.pagination.current_page, 1);
 
-  // Test page 2
-  result = await getJson("/api/malnews?page=2");
-  assertSuccess(result.res, result.body);
-  assert.equal(result.body.data.platform, "malnews");
-
-  // Test invalid page
-  result = await getJson("/api/malnews?page=0");
-  assert.equal(result.res.status, 400);
-
-  // Test single article by ID (using a known ID from the page)
-  const firstPage = await getJson("/api/malnews?page=1");
-  const firstId =
-    firstPage.body.data.data[0]?.id || "75076478";
-  result = await getJson("/api/malnews/" + firstId);
-  assertSuccess(result.res, result.body);
-  assert.equal(result.body.data.platform, "malnews");
-  assert.ok(result.body.data.title || result.body.data.id);
-
-  // Test invalid ID
-  result = await getJson("/api/malnews/invalid");
-  assert.equal(result.res.status, 500);
-
-  // Test page 3
+  // List with explicit page (?page=N)
   result = await getJson("/api/malnews?page=3");
   assertSuccess(result.res, result.body);
-  assert.equal(result.body.data.platform, "malnews");
+  assert.equal(result.body.data.pagination.current_page, 3);
+
+  // Single article by id (/api/malnews/:id)
+  result = await getJson("/api/malnews/75076478");
+  assertSuccess(result.res, result.body);
+  assert.equal(result.body.data.id, "75076478");
+  assert.equal(result.body.data.title, "Stub Article");
+  assert.equal(result.body.data.content_type, "html");
+
+  // Markdown variant (?type=md)
+  result = await getJson("/api/malnews/75076478?type=md");
+  assertSuccess(result.res, result.body);
+  assert.equal(result.body.data.content_type, "markdown");
+  assert.equal(result.body.data.content, "# Stub Article\n\nstub content");
+
+  // Non-numeric id -> 400
+  result = await getJson("/api/malnews/abc");
+  assert.equal(result.res.status, 400);
+  assert.equal(result.body.success, false);
+  assert.equal(result.body.error.details[0].field, "id");
 });
 
 test("Patro routes return the calendar payload", async () => {

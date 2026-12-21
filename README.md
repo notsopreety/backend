@@ -23,6 +23,7 @@ backend/
 │   │   ├── terabox.controller.js # TeraBox download controller
 │   │   └── spotify.controller.js # Spotify download controller
 │   ├── ai.controller.js       # AI chat controller (GET & POST) and models catalog
+│   ├── malnews.controller.js  # MyAnimeList news controller (GET list/article)
 │   ├── health.controller.js   # Health and system monitoring controller
 │   ├── patro.controller.js    # Nepali calendar (Patro) controller
 │   └── spotify.controller.js  # Stats.fm Spotify profile controller
@@ -43,6 +44,7 @@ backend/
 │   │   └── spotify.routes.js  # Mounts at /api/download/spotify
 │   ├── index.js               # Central routes registry
 │   ├── ai.routes.js           # AI chat and models endpoints (/api/ai)
+│   ├── malnews.routes.js      # MyAnimeList news endpoints (/api/malnews)
 │   ├── health.routes.js       # Healthcheck routes (/api/health)
 │   ├── patro.routes.js        # Nepali calendar route (/api/patro)
 │   └── spotify.routes.js      # Stats.fm profile routes (/api/spotify)
@@ -55,6 +57,7 @@ backend/
 │   │   ├── facebook.schema.js # Facebook URL schema
 │   │   ├── terabox.schema.js # TeraBox URL schema
 │   │   └── spotify.schema.js  # Spotify URL schema
+│   ├── malnews.schema.js      # MyAnimeList page/id validation schemas
 │   └── ai.schema.js           # AI chat validation schemas
 ├── services/
 │   ├── download/
@@ -65,6 +68,7 @@ backend/
 │   │   ├── terabox.service.js # teraboxdownloaders.com TeraBox resolve client (admin-ajax + nonce)
 │   │   └── spotify.service.js # MusicFab Spotify API client & retry logic
 │   ├── ai.service.js          # DuckGPT / Workers AI service logic
+│   ├── malnews.service.js     # myanimelist.net news scraper (list + article)
 │   ├── patro.service.js       # Daily Nepali calendar scraping and parsing
 │   └── spotify.service.js     # Stats.fm recent streams + weekly top data
 ├── utils/
@@ -279,4 +283,9 @@ npm start
 - `POST /api/download/facebook` — Facebook Video Downloader JSON (Cached 5m)
 - `GET /api/download/terabox?url=...` — TeraBox Video/File Downloader (Cached 5m)
 - `POST /api/download/terabox` — TeraBox Downloader JSON (Cached 5m)
+
+### MyAnimeList News (`/api/malnews` — not a download endpoint)
+- `GET /api/malnews` — MyAnimeList news listing, page 1 by default (`?page=N` for others, Cached 1m)
+- `GET /api/malnews/:id` — Single MyAnimeList news article by numeric ID (Cached 1m)
+- `GET /api/malnews/:id?type=md` — Article content returned as markdown instead of HTML (Cached 1m)
 

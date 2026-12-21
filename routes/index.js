@@ -12,7 +12,7 @@ const soundcloudRoutes = require("./download/soundcloud.routes");
 const tiktokRoutes = require("./download/tiktok.routes");
 const facebookRoutes = require("./download/facebook.routes");
 const teraboxRoutes = require("./download/terabox.routes");
-const malnewsRoutes = require("./download/malnews.routes");
+const malnewsRoutes = require("./malnews.routes");
 const spotifyProfileRoutes = require("./spotify.routes");
 const healthRoutes = require("./health.routes");
 const patroRoutes = require("./patro.routes");
@@ -70,7 +70,7 @@ const routeDefinitions = [
     name: "malnews",
     mountPath: "/malnews",
     routeModule: malnewsRoutes,
-    file: "download/malnews.routes.js",
+    file: "malnews.routes.js",
   },
   {
     name: "spotify",
@@ -129,7 +129,6 @@ router.get("/download", (req, res) => {
         `${env.API_PREFIX}/download/tiktok`,
         `${env.API_PREFIX}/download/facebook`,
         `${env.API_PREFIX}/download/terabox`,
-        `${env.API_PREFIX}/malnews`,
       ],
     },
   });
