@@ -159,3 +159,20 @@ Shared memory between **Antigravity** and **Opencode**.
 - Live verified `1024terabox.com/s/1aoeT4RfIF0ARrYLHjFL0nA` ("...gas ngentot.mp4.mp4", 27.85 MB, 720, 4:09; download_url range-GET 206 video/mp4, stream is HLS m3u8); `npm test` = 35/35.
 - Root listing only: no folder browse/scan or pagination following (`hasMore`/`nextPage`/`folders` surfaced). Bogus shares return the provider's misleading "all API keys reached their limit" error payload, mapped to 404.
 - Production verified live on `api.samirbadaila.com.np` (Node 26): sample link returns 200 in ~2s, download range-GET 206 `video/mp4`. Commit `2a08d6e`.
+
+### 2026-12-21 - OpenCode - MyAnimeLIST news API
+- Reverse engineered `myanimelist.net/news`: WordPress site with `.news-unit` containers
+  containing title, link, image, text summary, time, author, tags; pagination via `?p=<page>`
+  (40 units per page); single article fetch by ID at `/api/malnews/:id`.
+- Schema allowlists `animenews.mylist.net` and `myanimelist.net` subdomains + paths,
+  rejects lookalikes and non-HTTP(S). Discovery lists `/api/malnews`; cache 5m; strict limiter.
+- Response: `platform`, `data` (`data.articles[]` with `id`, `title`, `link`, `image`, `text`, `time`,
+  `author`, `tags`), `pagination` (`current_page`, `has_next`, `next_page`, `prev_page`, `first_page`,
+  `last_page`); single article: `platform`, `id`, `title`, `author`, `time`, `image`, `content`,
+  `content_type`, `tags`, `related_news`.
+- Endpoints: `GET /api/malnews?page=<n>` (paginated listing), `GET /api/malnews/:id` (single article).
+- `npm test` = 38/38; committed `a23543e`; deployed via `vercel --prod` (`a23543e` → `backend-oh7a8or11`).
+- Note: Production 502 observed on first deploy — myanimelist.net appears to block requests
+  from the production IP with 403, similar in class to the Facebook fdown Cloudflare issue.
+  Local verification works perfectly; production fix may require undici fetch+Agent pair or
+  IP-level allowlisting.

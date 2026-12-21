@@ -354,3 +354,17 @@ Files touched: `schemas/download/terabox.schema.js`, `services/download/terabox.
 
 ### Production verification (same day)
 - Deployed commit `2a08d6e` via `vercel --prod`; verified `GET https://api.samirbadaila.com.np/api/download/terabox?url=https://1024terabox.com/s/1aoeT4RfIF0ARrYLHjFL0nA` -> 200 (27.85 MB, 720, 4:09), download range-GET 206 `video/mp4`. `npm test` = 35/35.
+
+## 2026-12-21 - OpenCode - MyAnimeLIST news API
+- Added `GET|GET /api/malnews/:id` backed by myanimelist.net/news: reads the WordPress
+  news listing page (`?p=<page>`) and parses `.news-unit` containers with Cheerio.
+- Nonce/anti-bot handling: uses enhanced headers (Referer, sec-ch-ua) to minimize
+  Cloudflare bot-fight rejections; production may need undici fetch+Agent pair
+  (same class of fix as Facebook downloader) or IP allowlisting.
+- Schema allowlists `animenews.mylist.net`/`myanimelist.net` + subdomains, HTTP(S) only.
+  Rejects lookalikes. Discovery lists `/api/malnews`; cache 5m; strict limiter.
+- Response: `platform`, `data` (`articles[]` + `pagination`), single article
+  (`platform`, `id`, `title`, `author`, `time`, `image`, `content`, `content_type`, `tags`,
+  `related_news`).
+- Endpoints: `GET /api/malnews?page=<n>` (paginated listing), `GET /api/malnews/:id`
+  (single article). `npm test` = 38/38.
