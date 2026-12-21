@@ -368,3 +368,8 @@ Files touched: `schemas/download/terabox.schema.js`, `services/download/terabox.
   `related_news`).
 - Endpoints: `GET /api/malnews?page=<n>` (paginated listing), `GET /api/malnews/:id`
   (single article). `npm test` = 38/38.
+
+## 2026-12-21 - OpenCode - MyAnimeLIST news API (default page 1)
+- `GET /api/malnews?page=<n>` defaults to page 1 when no `page` query param is provided. The schema validates `page` as a required integer; validation failure falls back to page 1.
+- Response format consistent with other download endpoints: `{ success, message, data: { data: [...], pagination: {...}, platform: "malnews" } }`.
+- `npm test` = 38/38.

@@ -176,3 +176,6 @@ Shared memory between **Antigravity** and **Opencode**.
   from the production IP with 403, similar in class to the Facebook fdown Cloudflare issue.
   Local verification works perfectly; production fix may require undici fetch+Agent pair or
   IP-level allowlisting.
+
+### Default page 1 behaviour
+- `GET /api/malnews` (without `?page=`) defaults to page 1. The Zod schema validates the `page` query param as a required integer ≥1; when omitted the controller catches the validation failure and defaults to page 1 silently.
