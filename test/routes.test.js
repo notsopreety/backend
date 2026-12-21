@@ -21,6 +21,7 @@ const facebookService = require("../services/download/facebook.service");
 const teraboxService = require("../services/download/terabox.service");
 const patroService = require("../services/patro.service");
 const spotifyProfileService = require("../services/spotify.service");
+const malnewsService = require("../services/download/malnews.service");
 
 const SPOTIFY_URL = "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC";
 const PINTEREST_URL = "https://pin.it/abc123";
@@ -29,6 +30,7 @@ const SOUNDCLOUD_URL = "https://soundcloud.com/boljani/cryoncueplease";
 const TIKTOK_URL = "https://www.tiktok.com/@only_editz63/video/7715698835703745799";
 const FACEBOOK_URL = "https://www.facebook.com/share/r/19Y4N7JM44/";
 const TERABOX_URL = "https://1024terabox.com/s/1aoeT4RfIF0ARrYLHjFL0nA";
+const MALNEWS_URL = "https://myanimelist.net/news";
 
 let server;
 let base;
@@ -162,6 +164,7 @@ test("discovery, static root, health, and catalogs respond", async () => {
     "/api/download/tiktok",
     "/api/download/facebook",
     "/api/download/terabox",
+    "/api/malnews",
   ]);
 
   result = await getJson("/api/health");
@@ -378,6 +381,42 @@ test("TeraBox download routes work for GET/POST and aliases", async () => {
   result = await getJson("/api/download/terabox");
   assert.equal(result.res.status, 400);
   assert.equal(result.body.error.details[0].field, "url");
+});
+
+test("MALnews download routes work for GET and pagination", async () => {
+  // Test page 1
+  let result = await getJson("/api/malnews?page=1");
+  assertSuccess(result.res, result.body);
+  assert.equal(result.body.data.platform, "malnews");
+  assert.ok(Array.isArray(result.body.data.data));
+  assert.ok(result.body.data.pagination.has_next || result.body.data.data.length < 40);
+
+  // Test page 2
+  result = await getJson("/api/malnews?page=2");
+  assertSuccess(result.res, result.body);
+  assert.equal(result.body.data.platform, "malnews");
+
+  // Test invalid page
+  result = await getJson("/api/malnews?page=0");
+  assert.equal(result.res.status, 400);
+
+  // Test single article by ID (using a known ID from the page)
+  const firstPage = await getJson("/api/malnews?page=1");
+  const firstId =
+    firstPage.body.data.data[0]?.id || "75076478";
+  result = await getJson("/api/malnews/" + firstId);
+  assertSuccess(result.res, result.body);
+  assert.equal(result.body.data.platform, "malnews");
+  assert.ok(result.body.data.title || result.body.data.id);
+
+  // Test invalid ID
+  result = await getJson("/api/malnews/invalid");
+  assert.equal(result.res.status, 500);
+
+  // Test page 3
+  result = await getJson("/api/malnews?page=3");
+  assertSuccess(result.res, result.body);
+  assert.equal(result.body.data.platform, "malnews");
 });
 
 test("Patro routes return the calendar payload", async () => {

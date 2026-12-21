@@ -16,6 +16,7 @@ const { soundcloudDownloadSchema } = require("../schemas/download/soundcloud.sch
 const { tiktokDownloadSchema } = require("../schemas/download/tiktok.schema");
 const { facebookDownloadSchema } = require("../schemas/download/facebook.schema");
 const { teraboxDownloadSchema } = require("../schemas/download/terabox.schema");
+const { malnewsPageSchema, malnewsIdSchema } = require("../schemas/malnews.schema");
 const { aiChatQuerySchema, aiChatBodySchema } = require("../schemas/ai.schema");
 
 test("download schemas allow only real provider hosts", () => {
@@ -126,6 +127,27 @@ test("Facebook download schema allows only Facebook hosts", () => {
     "ftp://facebook.com/x",
   ]) {
     assert.equal(facebookDownloadSchema.safeParse({ url }).success, false, url);
+  }
+});
+
+test("MAL news page schema allows valid page numbers", () => {
+  for (const page of [1, 2, 3, 10, 50]) {
+    assert.equal(malnewsPageSchema.safeParse({ page }).success, true, `page=${page}`);
+  }
+  // undefined (not provided) should fail validation; controller defaults to 1
+  assert.equal(malnewsPageSchema.safeParse({ page: undefined }).success, false, "page=undefined");
+  // 0, negative, float, string, null should all fail
+  for (const page of [0, -1, 1.5, "abc", null]) {
+    assert.equal(malnewsPageSchema.safeParse({ page }).success, false, `page=${page}`);
+  }
+});
+
+test("MAL news ID schema allows valid numeric IDs", () => {
+  for (const id of ["1", "75076478", "123456"]) {
+    assert.equal(malnewsIdSchema.safeParse({ id }).success, true, `id=${id}`);
+  }
+  for (const id of ["abc", "-1", "1.5", "", undefined, null]) {
+    assert.equal(malnewsIdSchema.safeParse({ id }).success, false, `id=${id}`);
   }
 });
 
