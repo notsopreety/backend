@@ -9,12 +9,13 @@ const { malnewsIdSchema } = require("../../schemas/malnews.schema");
  */
 class MalnewsController {
   /**
-   * Handle GET /api/malnews?page=<n>
+   * Handle GET /api/malnews?page=<n> (defaults to page 1)
    */
   getNews = asyncHandler(async (req, res) => {
-    const { page } = req.query;
-    const pageNum = malnewsPageSchema.safeParse({ page }).success
-      ? Math.max(1, parseInt(page, 10))
+    // Default to page 1 when no page query param provided
+    const pageParam = req.query.page ? String(req.query.page) : "";
+    const pageNum = malnewsPageSchema.safeParse({ page: pageParam }).success
+      ? Math.max(1, parseInt(pageParam, 10))
       : 1;
 
     const data = await malnewsService.fetchNews(pageNum);
