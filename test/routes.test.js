@@ -14,6 +14,7 @@ const ApiError = require("../utils/apiError");
 const aiService = require("../services/ai.service");
 const spotifyDownloadService = require("../services/download/spotify.service");
 const pinterestService = require("../services/download/pinterest.service");
+const pinsearchService = require("../services/download/pinsearch.service");
 const instagramService = require("../services/download/instagram.service");
 const soundcloudService = require("../services/download/soundcloud.service");
 const tiktokService = require("../services/download/tiktok.service");
@@ -44,6 +45,16 @@ const pinterestStub = async (url) => ({
   originalUrl: url,
   title: "Stub Pin",
   medias: [],
+});
+const pinsearchStub = async (keywords, limit) => ({
+  platform: "pinterest",
+  keywords,
+  limit,
+  total: 2,
+  images: [
+    { id: "stub-1", image: "https://i.pinimg.com/originals/stub.jpg" },
+    { id: "stub-2", image: "https://i.pinimg.com/originals/stub2.jpg" },
+  ],
 });
 const instagramStub = async (url) => ({
   platform: "instagram",
@@ -79,6 +90,7 @@ before(async () => {
   aiService.chat = async ({ prompt }) => ({ prompt, response: "stub", model: "stub" });
   spotifyDownloadService.fetchTrack = spotifyStub;
   pinterestService.fetchPin = pinterestStub;
+  pinsearchService.search = pinsearchStub;
   instagramService.fetchMedia = instagramStub;
   soundcloudService.fetchTrack = soundcloudStub;
   tiktokService.fetchMedia = tiktokStub;
@@ -171,6 +183,7 @@ test("discovery, static root, health, and catalogs respond", async () => {
   assert.deepEqual(result.body.data.endpoints, [
     "/api/download/spotify",
     "/api/download/pinterest",
+    "/api/download/pinsearch",
     "/api/download/instagram",
     "/api/download/soundcloud",
     "/api/download/tiktok",
@@ -272,6 +285,34 @@ test("Pinterest download routes work for GET/POST and aliases", async () => {
   result = await getJson("/api/download/pinterest");
   assert.equal(result.res.status, 400);
   assert.equal(result.body.error.details[0].field, "url");
+});
+
+test("Pinterest search route validates keywords/limit and returns results", async () => {
+  let result = await getJson("/api/download/pinsearch?keywords=ceramics");
+  assertSuccess(result.res, result.body);
+  assert.equal(result.body.data.keywords, "ceramics");
+  assert.equal(result.body.data.limit, 30);
+  assert.equal(result.body.data.total, 2);
+
+  result = await getJson(
+    "/api/download/pinsearch?keywords=" + encodeURIComponent("  cats  ") + "&limit=5"
+  );
+  assertSuccess(result.res, result.body);
+  assert.equal(result.body.data.keywords, "cats");
+  assert.equal(result.body.data.limit, 5);
+
+  for (const [path, field] of [
+    ["/api/download/pinsearch", "keywords"],
+    ["/api/download/pinsearch?keywords=%20%20", "keywords"],
+    ["/api/download/pinsearch?keywords=cat&limit=0", "limit"],
+    ["/api/download/pinsearch?keywords=cat&limit=abc", "limit"],
+    ["/api/download/pinsearch?keywords=cat&limit=101", "limit"],
+  ]) {
+    result = await getJson(path);
+    assert.equal(result.res.status, 400, path);
+    assert.equal(result.body.success, false);
+    assert.equal(result.body.error.details[0].field, field, path);
+  }
 });
 
 test("Instagram download routes work for GET/POST and aliases", async () => {

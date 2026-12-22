@@ -17,6 +17,7 @@ backend/
 ├── controllers/
 │   ├── download/
 │   │   ├── pinterest.controller.js # Pinterest download controller
+│   │   ├── pinsearch.controller.js # Pinterest image search controller
 │   │   ├── soundcloud.controller.js # SoundCloud download controller
 │   │   ├── tiktok.controller.js # TikTok download controller
 │   │   ├── facebook.controller.js # Facebook download controller
@@ -37,6 +38,7 @@ backend/
 │   ├── download/              # Nested route directory!
 │   │   ├── instagram.routes.js # Mounts at /api/download/instagram
 │   │   ├── pinterest.routes.js # Mounts at /api/download/pinterest
+│   │   ├── pinsearch.routes.js # Mounts at /api/download/pinsearch
 │   │   ├── soundcloud.routes.js # Mounts at /api/download/soundcloud
 │   │   ├── tiktok.routes.js # Mounts at /api/download/tiktok
 │   │   ├── facebook.routes.js # Mounts at /api/download/facebook
@@ -52,6 +54,7 @@ backend/
 │   ├── download/
 │   │   ├── instagram.schema.js # Instagram URL schema
 │   │   ├── pinterest.schema.js # Pinterest URL schema
+│   │   ├── pinsearch.schema.js # Pinterest search keywords/limit schema
 │   │   ├── soundcloud.schema.js # SoundCloud URL schema
 │   │   ├── tiktok.schema.js # TikTok URL schema
 │   │   ├── facebook.schema.js # Facebook URL schema
@@ -62,6 +65,7 @@ backend/
 ├── services/
 │   ├── download/
 │   │   ├── pinterest.service.js # PinsDownload scraper & media parser
+│   │   ├── pinsearch.service.js # Pinterest BaseSearchResource image search client
 │   │   ├── soundcloud.service.js # SoundLoadMate SoundCloud API client
 │   │   ├── tiktok.service.js # ssstik.io TikTok resolve client & card parser
 │   │   ├── facebook.service.js # fdown.net Facebook resolve client (Cap solver) & panel parser
@@ -273,6 +277,7 @@ npm start
 - `POST /api/download/spotify` — Spotify Media & Download Extractor JSON (Cached 5m)
 - `GET /api/download/pinterest?url=...` — Pinterest Image & Video Media Extractor (Cached 5m)
 - `POST /api/download/pinterest` — Pinterest Image & Video Media Extractor JSON (Cached 5m)
+- `GET /api/download/pinsearch?keywords=...&limit=30` — Pinterest Image Search (limit 1–100, default 30; Cached 5m)
 - `GET /api/download/instagram?url=...` — Instagram Video, Reel, Photo & Carousel Media Extractor (Cached 5m)
 - `POST /api/download/instagram` — Instagram Media Extractor JSON (Cached 5m)
 - `GET /api/download/soundcloud?url=...` — SoundCloud Track & MP3 Download Extractor (Cached 5m)

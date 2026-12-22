@@ -11,6 +11,7 @@ const cache = require("../middlewares/cache");
 const memoryCache = require("../utils/cache");
 const { spotifyDownloadSchema } = require("../schemas/download/spotify.schema");
 const { pinterestDownloadSchema } = require("../schemas/download/pinterest.schema");
+const { pinsearchQuerySchema } = require("../schemas/download/pinsearch.schema");
 const { instagramDownloadSchema } = require("../schemas/download/instagram.schema");
 const { soundcloudDownloadSchema } = require("../schemas/download/soundcloud.schema");
 const { tiktokDownloadSchema } = require("../schemas/download/tiktok.schema");
@@ -46,6 +47,160 @@ test("download schemas allow only real provider hosts", () => {
     "ftp://pinterest.com/pin/1",
   ]) {
     assert.equal(pinterestDownloadSchema.safeParse({ url }).success, false, url);
+  }
+});
+
+test("Pinterest search schema requires keywords and defaults limit to 30", () => {
+  const defaults = pinsearchQuerySchema.parse({ keywords: "  ceramics  " });
+  assert.equal(defaults.keywords, "ceramics");
+  assert.equal(defaults.limit, 30);
+
+  const explicit = pinsearchQuerySchema.parse({ keywords: "cat", limit: "5" });
+  assert.equal(explicit.limit, 5);
+
+  for (const input of [
+    {},
+    { keywords: "   " },
+    { keywords: "cat", limit: "0" },
+    { keywords: "cat", limit: "abc" },
+    { keywords: "cat", limit: "2.5" },
+    { keywords: "cat", limit: "101" },
+  ]) {
+    assert.equal(pinsearchQuerySchema.safeParse(input).success, false, JSON.stringify(input));
+  }
+});
+
+test("Pinterest search primes cookies, calls BaseSearchResource, and normalizes pins", async () => {
+  const httpClient = require("../utils/httpClient");
+  const pinsearchService = require("../services/download/pinsearch.service");
+  const originalGet = httpClient.get;
+  const originalPost = httpClient.post;
+  let getCall = null;
+  let postCall = null;
+
+  const results = [
+    {
+      id: "e1_first",
+      title: "",
+      auto_alt_text: "three cups on a table",
+      description: "  handmade ceramics  ",
+      link: "javascript:alert(1)",
+      images: {
+        orig: { url: "https://i.pinimg.com/originals/1.jpg", width: 1170, height: 1991 },
+        "236x": { url: "https://i.pinimg.com/236x/1.jpg", width: 236, height: 401 },
+      },
+      pinner: {
+        username: "soccershay11",
+        full_name: "Soccershay",
+        image_medium_url: "https://s.pinimg.com/avatar.jpg",
+      },
+    },
+    { id: "no-image", images: {} },
+    {
+      id: "e1_second",
+      title: "Glazed bowl",
+      description: " ",
+      link: "https://example.com/bowl",
+      images: {
+        "474x": { url: "https://i.pinimg.com/474x/2.jpg", width: 474, height: 600 },
+      },
+    },
+    {
+      id: "e1_third",
+      title: "Third pin",
+      images: {
+        orig: { url: "https://i.pinimg.com/originals/3.jpg", width: 100, height: 200 },
+      },
+    },
+  ];
+
+  httpClient.get = async (url, options) => {
+    getCall = { url, options };
+    return {
+      headers: {
+        "set-cookie": [
+          "csrftoken=test-csrf; Path=/; Secure",
+          "_pinterest_sess=test-session; Path=/; HttpOnly",
+        ],
+      },
+    };
+  };
+  httpClient.post = async (url, body, options) => {
+    postCall = { url, body, options };
+    return { data: { resource_response: { data: { results } } } };
+  };
+
+  try {
+    const data = await pinsearchService.search("ceramics", 2);
+    assert.equal(data.platform, "pinterest");
+    assert.equal(data.keywords, "ceramics");
+    assert.equal(data.limit, 2);
+    assert.equal(data.total, 2);
+    assert.equal(data.images.length, 2);
+
+    assert.equal(getCall.url, "https://www.pinterest.com/robots.txt");
+    assert.equal(postCall.url, "https://www.pinterest.com/resource/BaseSearchResource/get/");
+    assert.equal(postCall.options.headers["x-csrftoken"], "test-csrf");
+    assert.match(postCall.options.headers.cookie, /csrftoken=test-csrf/);
+    assert.match(postCall.options.headers.cookie, /_pinterest_sess=test-session/);
+
+    const form = new URLSearchParams(postCall.body);
+    assert.equal(form.get("source_url"), "/search/pins/?q=ceramics");
+    const payload = JSON.parse(form.get("data"));
+    assert.equal(payload.options.query, "ceramics");
+    assert.equal(payload.options.scope, "pins");
+    assert.equal(payload.options.page_size, 2);
+
+    assert.deepEqual(data.images[0], {
+      id: "e1_first",
+      title: "three cups on a table",
+      description: "handmade ceramics",
+      image: "https://i.pinimg.com/originals/1.jpg",
+      thumbnail: "https://i.pinimg.com/236x/1.jpg",
+      width: 1170,
+      height: 1991,
+      pinUrl: "https://www.pinterest.com/pin/e1_first/",
+      link: null,
+      author: {
+        username: "soccershay11",
+        fullName: "Soccershay",
+        avatar: "https://s.pinimg.com/avatar.jpg",
+      },
+    });
+    assert.deepEqual(data.images[1], {
+      id: "e1_second",
+      title: "Glazed bowl",
+      description: null,
+      image: "https://i.pinimg.com/474x/2.jpg",
+      thumbnail: "https://i.pinimg.com/474x/2.jpg",
+      width: 474,
+      height: 600,
+      pinUrl: "https://www.pinterest.com/pin/e1_second/",
+      link: "https://example.com/bowl",
+      author: null,
+    });
+
+    httpClient.post = async () => ({
+      data: { resource_response: { data: { results: [] } } },
+    });
+    const empty = await pinsearchService.search("nothing", 3);
+    assert.equal(empty.total, 0);
+    assert.deepEqual(empty.images, []);
+
+    httpClient.post = async () => ({ data: {} });
+    await assert.rejects(
+      pinsearchService.search("broken", 1),
+      /unexpected search response/
+    );
+
+    httpClient.get = async () => ({ headers: {} });
+    await assert.rejects(
+      pinsearchService.search("no-cookie", 1),
+      /Could not initialize a Pinterest search session/
+    );
+  } finally {
+    httpClient.get = originalGet;
+    httpClient.post = originalPost;
   }
 });
 

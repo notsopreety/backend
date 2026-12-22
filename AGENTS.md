@@ -30,6 +30,7 @@ Shared memory between **Antigravity** and **Opencode**.
 | `GET /api/ai/models` | Catalog | `routes/ai.routes.js`, `controllers/ai.controller.js`, `services/ai.service.js` | Static catalog of 9 supported models |
 | `GET, POST /api/download/spotify` | Scraper | `routes/download/spotify.routes.js`, `controllers/download/spotify.controller.js`, `services/download/spotify.service.js` | MusicFab API |
 | `GET, POST /api/download/pinterest` | Scraper | `routes/download/pinterest.routes.js`, `controllers/download/pinterest.controller.js`, `services/download/pinterest.service.js` | PinsDownload (`pinsdownload.org`) via Cheerio |
+| `GET /api/download/pinsearch` | Search / Scraper | `routes/download/pinsearch.routes.js`, `controllers/download/pinsearch.controller.js`, `services/download/pinsearch.service.js` | Pinterest `BaseSearchResource/get` (cookies from `/robots.txt`) |
 | `GET, POST /api/download/instagram` | Scraper | `routes/download/instagram.routes.js`, `controllers/download/instagram.controller.js`, `services/download/instagram.service.js` | InstaVideoDL (`instavideodl.com/api/resolve`) JSON API |
 | `GET, POST /api/download/soundcloud` | Scraper | `routes/download/soundcloud.routes.js`, `controllers/download/soundcloud.controller.js`, `services/download/soundcloud.service.js` | SoundLoadMate (`soundloadmate.org/api/resolve/`) JSON API |
 | `GET, POST /api/download/tiktok` | Scraper | `routes/download/tiktok.routes.js`, `controllers/download/tiktok.controller.js`, `services/download/tiktok.service.js` | ssstik.io (`POST /abc?url=dl`, HTML card) |
@@ -169,3 +170,10 @@ Shared memory between **Antigravity** and **Opencode**.
 - Schema: `malNewsListSchema` (page coerced to >=1, default 1), `malNewsIdSchema` (positive numeric id). Cache 1m (short preset), strict limiter.
 - Time parsing handles both layouts: list `"TIME by AUTHOR"` and article `"by AUTHORTIME | COMMENTS"`.
 - Live verified page 2 (20 items, time "Dec 18, 2:06 AM") + article (time no longer null) + markdown variant against real myanimelist.net; `npm test` = 38/38.
+
+### 2026-12-22 - OpenCode - Pinterest image search (`/api/download/pinsearch`)
+- Reverse engineered Pinterest search in Chrome: page primes session cookies, then `POST https://www.pinterest.com/resource/BaseSearchResource/get/` with form `source_url` + JSON `data` (`options.query`, `scope: "pins"`, `page_size`, `bookmarks: []`) and `x-csrftoken` / cookie headers.
+- Added `GET /api/download/pinsearch?keywords=...&limit=...`: `keywords` required (trimmed, 1–200 chars), `limit` optional int 1–100 default `30`; strict limiter, cache 5m; discovery lists the endpoint.
+- Service primes cookies from `https://www.pinterest.com/robots.txt` (cheap small response) per resolve, retries transient failures via `withRetry`, and normalizes results to `{ platform, keywords, limit, total, images[] }` with `id`, `title` (fallback `auto_alt_text`), `description`, `image` (orig), `thumbnail` (236x), dimensions, `pinUrl`, HTTP(S) `link`, and `author { username, fullName, avatar }`; invalid/non-image results are dropped and URLs restricted to HTTP(S).
+- Tests: schema validation, service request/cookie/normalization/empty/malformed handling, route success + validation, discovery list. `npm test` = 41/41.
+- Live verified default `keywords=ceramics`: 200, 30 images, first image HEAD 200 `image/jpeg`; missing keywords -> 400. Single page only (no bookmark pagination).

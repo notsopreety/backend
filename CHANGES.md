@@ -368,3 +368,16 @@ Files touched: `schemas/malnews.schema.js`, `services/malnews.service.js`, `cont
 
 ### Notes
 - Live verified against real myanimelist.net: page 2 (20 items, time "Dec 18, 2:06 AM"), article time no longer null, markdown variant works; `npm test` = 38/38.
+
+## 2026-12-22 - OpenCode - Pinterest image search (`/api/download/pinsearch`)
+Checkpoint: uncommitted (based on `84bcf6e`)
+Files touched: `schemas/download/pinsearch.schema.js`, `services/download/pinsearch.service.js`, `controllers/download/pinsearch.controller.js`, `routes/download/pinsearch.routes.js` (all new), `routes/index.js`, `test/selfcheck.test.js`, `test/routes.test.js`, `README.md`, `AGENTS.md`, `CHANGES.md`
+
+### Added
+- `GET /api/download/pinsearch?keywords=...&limit=...`: keyword required (trimmed, 1–200 chars), `limit` optional 1–100 default 30, strict limiter, 5m cache; added to `/api/download` discovery.
+- Backed by Pinterest's `BaseSearchResource/get` resource API: prime `csrftoken`/session cookies via `/robots.txt`, then POST form `source_url` + JSON `data` with `x-csrftoken` and cookie headers.
+- Response: `{ platform: "pinterest", keywords, limit, total, images: [{ id, title, description, image, thumbnail, width, height, pinUrl, link, author: { username, fullName, avatar } | null }] }`; uses `orig`/`236x` image sizes, falls back to `auto_alt_text` for untitled pins, drops image-less results, and restricts all URLs to HTTP(S).
+
+### Notes
+- Single page only; no bookmark pagination. Large page sizes can return 1–2 fewer upstream items than requested (returned `total` reflects actual results).
+- Live verified `keywords=ceramics` -> 200, 30 images, image HEAD 200 `image/jpeg`; `npm test` = 41/41.
