@@ -379,5 +379,18 @@ Files touched: `schemas/download/pinsearch.schema.js`, `services/download/pinsea
 - Response: `{ platform: "pinterest", keywords, limit, total, images: [{ id, title, description, image, thumbnail, width, height, pinUrl, link, author: { username, fullName, avatar } | null }] }`; uses `orig`/`236x` image sizes, falls back to `auto_alt_text` for untitled pins, drops image-less results, and restricts all URLs to HTTP(S).
 
 ### Notes
-- Single page only; no bookmark pagination. Large page sizes can return 1–2 fewer upstream items than requested (returned `total` reflects actual results).
+- Initially single page only; superseded by the valid-pin-URL fix below. Large page sizes can return 1–2 fewer upstream items than requested (returned `total` reflects actual results).
 - Live verified `keywords=ceramics` -> 200, 30 images, image HEAD 200 `image/jpeg`; `npm test` = 41/41.
+
+## 2026-12-22 - OpenCode - Pinterest search valid pin URLs (`/api/download/pinsearch`)
+Files touched: `services/download/pinsearch.service.js`, `test/selfcheck.test.js`, `README.md`, `AGENTS.md`, `CHANGES.md`
+
+### Fixed
+- Anonymous `BaseSearchResource` results carry opaque `e1_*` pin IDs; `/pin/e1_.../` returns `PinNotFound` / login error. Service now resolves each opaque result via Google-free `BoardResource/get` options `add_fields: board.pins(limit:N),pin.{id,image_signature}` using the result's board ID and `image_signature`.
+- Board pin fetch capped at 500 (board `pin_count` if smaller), concurrency 16, errors treated as unresolved; numeric IDs pass through; image-less/unresolved results are dropped so no invalid `pinUrl` is returned.
+- `id` and `pinUrl` now use the resolved numeric pin ID. Search paginates bookmarks (max 3 pages) to refill dropped results up to `limit`; first page requests 1.35× (capped 100) to usually satisfy `limit` in one search call.
+- Tests updated for board resolution + numeric URL output; added bookmark refill/numeric pass-through test. `npm test` = 42/42.
+
+### Verified
+- Live `ceramics`, `cats`, `home decor`: all returned IDs numeric/unique; sample `/pin/<id>/` pages return 200 with real pin SSR titles (no `PinNotFound`).
+- Trade-off: can take ~3–8s for 30 results because each result usually needs one board lookup; very large boards (>500 pins) may miss and re-fetch next page; limit 100 can be slow.

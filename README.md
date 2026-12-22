@@ -65,7 +65,7 @@ backend/
 ├── services/
 │   ├── download/
 │   │   ├── pinterest.service.js # PinsDownload scraper & media parser
-│   │   ├── pinsearch.service.js # Pinterest BaseSearchResource image search client
+│   │   ├── pinsearch.service.js # Pinterest BaseSearchResource + BoardResource pin-ID resolver
 │   │   ├── soundcloud.service.js # SoundLoadMate SoundCloud API client
 │   │   ├── tiktok.service.js # ssstik.io TikTok resolve client & card parser
 │   │   ├── facebook.service.js # fdown.net Facebook resolve client (Cap solver) & panel parser
@@ -277,7 +277,7 @@ npm start
 - `POST /api/download/spotify` — Spotify Media & Download Extractor JSON (Cached 5m)
 - `GET /api/download/pinterest?url=...` — Pinterest Image & Video Media Extractor (Cached 5m)
 - `POST /api/download/pinterest` — Pinterest Image & Video Media Extractor JSON (Cached 5m)
-- `GET /api/download/pinsearch?keywords=...&limit=30` — Pinterest Image Search (limit 1–100, default 30; Cached 5m)
+- `GET /api/download/pinsearch?keywords=...&limit=30` — Pinterest Image Search with numeric pin URLs (limit 1–100, default 30; Cached 5m)
 - `GET /api/download/instagram?url=...` — Instagram Video, Reel, Photo & Carousel Media Extractor (Cached 5m)
 - `POST /api/download/instagram` — Instagram Media Extractor JSON (Cached 5m)
 - `GET /api/download/soundcloud?url=...` — SoundCloud Track & MP3 Download Extractor (Cached 5m)
